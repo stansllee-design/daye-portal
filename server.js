@@ -151,7 +151,8 @@ setInterval(() => { const t = Date.now(); for (const [k, a] of hits) if (!a.some
 
 // ---- 帳號與登入 ----
 // 里長主帳號：帳號 admin，密碼是 Railway 上的 ADMIN_PASSWORD（忘記密碼時可在 Railway 改）。
-// 代理人帳號：在後台「帳號管理」建立，各自有密碼；角色 owner＝管理員（可管理帳號），editor＝代理人（帳號以外全部可改）。
+// 權限由高到低：里長（主帳號 admin，最高管理者）＞ 管理員（owner）＞ 代理人（editor）。
+// 只有里長可以新增、修改、刪除管理員；管理員只能管理代理人；代理人可改帳號管理以外的所有內容。
 const SESSION_MS = 7 * 864e5;
 const sidHash = sid => crypto.createHash('sha256').update(String(sid || '')).digest('hex');
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(p => p[0]).map(([k, ...v]) => [k, v.join('=')]));
@@ -160,6 +161,7 @@ const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 64).toString('h
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const masterOk = p => !!ADMIN_PASSWORD && same(crypto.createHash('sha256').update(String(p)).digest('hex'), crypto.createHash('sha256').update(ADMIN_PASSWORD).digest('hex'));
 const ROLE_NAME = { owner: '管理員', editor: '代理人' };
+const roleName = s => (!s.uid ? '里長（最高管理者）' : ROLE_NAME[s.role]);
 function sessionOf(req) {
   const r = db.prepare('SELECT * FROM sessions WHERE sid=?').get(sidHash(cookies(req).sid));
   if (!r || r.exp < Date.now()) return null;
@@ -289,9 +291,10 @@ async function handle(req, res) {
 async function admin(req, res, p, M, url, s) {
   let m;
   const ok = (action, detail) => { if (action) log(s, action, detail); return send(res, 200, { ok: true }); };
-  const owner = () => { if (s.role !== 'owner') throw err(403, '只有管理員可以做這件事。'); };
+  const owner = () => { if (s.role !== 'owner') throw err(403, '只有里長或管理員可以做這件事。'); };
+  const chief = (msg = '只有里長可以設定或變更管理員。') => { if (s.uid) throw err(403, msg); };
 
-  if (p === '/api/admin/me') return send(res, 200, { uname: s.uname, name: s.name, role: s.role, roleName: ROLE_NAME[s.role], master: !s.uid });
+  if (p === '/api/admin/me') return send(res, 200, { uname: s.uname, name: s.name, role: s.role, roleName: roleName(s), master: !s.uid });
   if (M === 'POST' && p === '/api/admin/logout') {
     db.prepare('DELETE FROM sessions WHERE sid=?').run(sidHash(cookies(req).sid));
     log(s, '登出');
@@ -448,7 +451,7 @@ async function admin(req, res, p, M, url, s) {
     });
     return ok('更新網站內容');
   }
-  if (M === 'POST' && p === '/api/admin/site/reset') { owner(); db.prepare("DELETE FROM settings WHERE k='site'").run(); return ok('網站內容恢復預設'); }
+  if (M === 'POST' && p === '/api/admin/site/reset') { chief('只有里長可以把網站內容恢復預設。'); db.prepare("DELETE FROM settings WHERE k='site'").run(); return ok('網站內容恢復預設'); }
 
   // 帳號管理（只有管理員）
   if (M === 'GET' && p === '/api/admin/users') {
@@ -463,6 +466,7 @@ async function admin(req, res, p, M, url, s) {
     if (!name) return fail(res, 400, '請填寫姓名。');
     checkPw(b.password);
     if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return fail(res, 400, '這個帳號已經有人用了。');
+    if (b.role === 'owner') chief();
     const salt = crypto.randomBytes(16).toString('hex');
     db.prepare('INSERT INTO users(username,name,hash,salt,role,created) VALUES(?,?,?,?,?,?)').run(username, name, hashPw(b.password, salt), salt, b.role === 'owner' ? 'owner' : 'editor', now());
     return ok('新增帳號', `${name}（${username}）`);
@@ -472,6 +476,7 @@ async function admin(req, res, p, M, url, s) {
     const u = db.prepare('SELECT * FROM users WHERE id=?').get(+m[1]);
     if (!u) return fail(res, 404, '找不到帳號');
     const b = await readJson(req, 4e3);
+    if (u.role === 'owner' || b.role === 'owner') chief();
     const name = str(b.name, 30) || u.name, role = b.role === 'owner' ? 'owner' : b.role === 'editor' ? 'editor' : u.role, disabled = b.disabled === undefined ? u.disabled : (b.disabled ? 1 : 0);
     db.prepare('UPDATE users SET name=?,role=?,disabled=? WHERE id=?').run(name, role, disabled, u.id);
     if (b.password) { checkPw(b.password); const salt = crypto.randomBytes(16).toString('hex'); db.prepare('UPDATE users SET hash=?,salt=? WHERE id=?').run(hashPw(b.password, salt), salt, u.id); }
@@ -482,6 +487,7 @@ async function admin(req, res, p, M, url, s) {
     owner();
     const u = db.prepare('SELECT * FROM users WHERE id=?').get(+m[1]);
     if (!u) return fail(res, 404, '找不到帳號');
+    if (u.role === 'owner') chief();
     db.prepare('DELETE FROM sessions WHERE uid=?').run(u.id);
     db.prepare('DELETE FROM users WHERE id=?').run(u.id);
     return ok('刪除帳號', `${u.name}（${u.username}）`);

@@ -220,7 +220,7 @@ td{padding:9px 8px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:t
     <div class="card grid"><h3>公告分類（一行一個）</h3><p class="note">「活動」「里長動態」這兩個名稱有特別用途，建議保留。</p><textarea id="s-postCats" style="min-height:140px"></textarea></div>
     <div class="card grid"><h3>隱私權與個資告知</h3><p class="note">段落之間空一行；段落開頭寫【標題】會變成小標題。</p><textarea id="s-privacy" style="min-height:260px"></textarea></div>
     <div class="card grid"><h3>頁尾說明</h3><input id="s-footerNote" maxlength="200"></div>
-    <div class="row"><button class="btn pri" type="submit">儲存網站內容</button><button class="btn del" type="button" id="s-reset" data-owner>全部恢復預設</button></div>
+    <div class="row"><button class="btn pri" type="submit">儲存網站內容</button><button class="btn del" type="button" id="s-reset" data-chief>全部恢復預設</button></div>
    </form>
   </section>
 
@@ -247,12 +247,12 @@ td{padding:9px 8px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:t
   <!-- 帳號管理 -->
   <section class="view" id="users">
    <div class="head"><div><h2>帳號管理</h2><p>為代理人建立自己的帳號密碼，不用共用里長的密碼；不需要時可以停用或刪除。</p></div></div>
-   <div class="tip" style="margin-bottom:14px">角色說明：<b>代理人</b>可以修改帳號管理以外的所有內容；<b>管理員</b>另外可以新增、停用帳號與下載備份。里長主帳號是 <b>admin</b>，密碼在 Railway 的 ADMIN_PASSWORD。</div>
+   <div class="tip" style="margin-bottom:14px">權限由高到低：<b>里長</b>（主帳號 admin，最高管理者）＞ <b>管理員</b> ＞ <b>代理人</b>。<br>代理人：可以修改帳號管理以外的所有內容。管理員：另外可以新增、停用代理人帳號與下載備份。里長：全部都能做，而且只有里長可以設定、變更或刪除管理員，以及把網站內容恢復預設。</div>
    <div class="split">
     <form class="card grid" id="uf">
      <h3>新增帳號</h3>
      <div class="grid g2"><label>姓名<input id="u-name" maxlength="30" required placeholder="例：王小明"></label><label>帳號（英文小寫或數字）<input id="u-user" maxlength="30" required autocapitalize="none" placeholder="例：xiaoming"></label></div>
-     <div class="grid g2"><label>密碼（至少 8 個字）<input id="u-pw" type="password" autocomplete="new-password" required></label><label>角色<select id="u-role"><option value="editor">代理人</option><option value="owner">管理員</option></select></label></div>
+     <div class="grid g2"><label>密碼（至少 8 個字）<input id="u-pw" type="password" autocomplete="new-password" required></label><label>角色<select id="u-role"><option value="editor">代理人</option><option value="owner" data-chief>管理員（只有里長能設定）</option></select></label></div>
      <div class="row"><button class="btn pri" type="submit">建立帳號</button></div>
     </form>
     <div class="list" id="ulist"></div>
@@ -300,6 +300,7 @@ const showLogin=()=>{$('v-app').hidden=true;$('v-login').hidden=false;($('lg-u')
 const showApp=async()=>{$('v-login').hidden=true;$('v-app').hidden=false;
  $('w-name').textContent=ME.name;$('w-role').textContent=ME.roleName+(ME.master?'・主帳號':'')+`（${ME.uname}）`;
  document.querySelectorAll('[data-owner]').forEach(e=>e.hidden=ME.role!=='owner');
+ document.querySelectorAll('[data-chief]').forEach(e=>{e.hidden=!ME.master;e.disabled=!ME.master});
  await loadAll();go(location.hash.slice(1)||'dash')};
 $('lg').addEventListener('submit',async e=>{e.preventDefault();$('lg-err').textContent='';
  try{await api('/api/login','POST',{username:$('lg-u').value.trim(),password:$('lg-pw').value});$('lg-pw').value='';ME=await api('/api/admin/me');showApp()}catch(err){$('lg-err').textContent=err.message}});
@@ -489,10 +490,10 @@ $('bf').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async(
 /* ---------- 帳號管理 ---------- */
 let US=[];
 async function loadUsers(){if(ME.role!=='owner')return;try{US=await api('/api/admin/users')}catch(e){toast(e.message,1);return}
- $('ulist').innerHTML=`<div class="item" style="cursor:default"><div><b>${esc((S.contact||{}).leader||'里長')}・主帳號</b><span>帳號 admin・管理員・密碼在 Railway 設定</span></div><span class="pill p2">使用中</span></div>`+
+ $('ulist').innerHTML=`<div class="item" style="cursor:default;border-color:var(--hot)"><div><b>${esc((S.contact||{}).leader||'里長')}・里長（最高管理者）</b><span>帳號 admin・密碼在 Railway 設定・無法被停用或刪除</span></div><span class="pill p0">最高權限</span></div>`+
  (US.length?US.map(u=>`<div class="card" style="padding:14px" data-id="${+u.id}"><div class="row" style="justify-content:space-between"><div><b>${esc(u.name)}</b> <span class="note">帳號 ${esc(u.username)}・最近登入 ${u.last_login?esc(fmt(u.last_login,1)):'尚未登入'}</span></div><span class="pill ${u.disabled?'pg':'p2'}">${u.disabled?'已停用':'使用中'}</span></div>
- <div class="grid g3" style="margin-top:10px"><label>姓名<input data-f="name" value="${esc(u.name)}" maxlength="30"></label><label>角色<select data-f="role"><option value="editor"${u.role==='editor'?' selected':''}>代理人</option><option value="owner"${u.role==='owner'?' selected':''}>管理員</option></select></label><label>重設密碼（選填）<input data-f="password" type="password" autocomplete="new-password" placeholder="至少 8 個字"></label></div>
- <div class="row" style="margin-top:10px"><button class="btn sm pri" data-a="save">儲存</button><button class="btn sm" data-a="toggle">${u.disabled?'重新啟用':'停用'}</button><button class="btn sm del" data-a="del">刪除</button></div></div>`).join(''):'<p class="empty">還沒有代理人帳號。</p>')}
+ <div class="grid g3" style="margin-top:10px"><label>姓名<input data-f="name" value="${esc(u.name)}" maxlength="30"></label><label>角色<select data-f="role"><option value="editor"${u.role==='editor'?' selected':''}>代理人</option><option value="owner"${u.role==='owner'?' selected':''}${ME.master?'':' disabled'}>管理員</option></select></label><label>重設密碼（選填）<input data-f="password" type="password" autocomplete="new-password" placeholder="至少 8 個字"></label></div>
+ ${!ME.master&&u.role==='owner'?'<p class="note" style="margin-top:10px">管理員帳號只有里長可以修改。</p>':''}<div class="row" style="margin-top:10px"${!ME.master&&u.role==='owner'?' hidden':''}><button class="btn sm pri" data-a="save">儲存</button><button class="btn sm" data-a="toggle">${u.disabled?'重新啟用':'停用'}</button><button class="btn sm del" data-a="del">刪除</button></div></div>`).join(''):'<p class="empty">還沒有代理人帳號。</p>')}
 $('uf').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{
  await api('/api/admin/users','POST',{name:$('u-name').value,username:$('u-user').value,password:$('u-pw').value,role:$('u-role').value});
  toast('帳號已建立，請把帳號密碼交給代理人');$('uf').reset();loadUsers()})});
