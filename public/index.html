@@ -56,6 +56,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(5,13,22,.86);backdrop-fi
 #nav a{color:var(--mute);text-decoration:none;padding:10px 11px;border-radius:10px;font-size:15px}
 #nav a:hover{color:var(--ink);background:rgba(63,224,255,.08)}
 #nav a[aria-current=page]{color:#021019;background:var(--c)}
+.adm{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-left:6px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:10px;color:var(--mute);text-decoration:none;font-size:14px}.adm:hover{border-color:var(--c);color:var(--c)}
+#nav a.mob{display:none}.adm,#mbtn{flex:none;white-space:nowrap}
 #mbtn{display:none;margin-left:auto;background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;min-height:44px;padding:0 14px;font:inherit}
 /* pages */
 .page{display:none}.page.on{display:block;animation:fade .35s ease}
@@ -122,6 +124,7 @@ a.card{text-decoration:none;color:var(--ink);transition:border-color .2s,transfo
 .post.pin .date{border-color:var(--hot)}.post.pin .date .d{color:var(--hot)}
 .post h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .post p{margin:4px 0 0;color:var(--mute);font-size:15px;white-space:pre-line}
+.pimg{display:block;max-width:min(100%,520px);border-radius:12px;margin-top:10px;border:1px solid var(--line)}
 .post .meta{font-size:14px;color:var(--ink);margin-top:6px}
 .chip{font-size:13px;font-weight:500;padding:2px 10px;border-radius:999px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
 .chip.hot{border-color:var(--hot);color:var(--hot)}.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.off{border-color:var(--mute);color:var(--mute)}
@@ -192,10 +195,10 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 @keyframes pulse{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:1180px){#nav a{padding:10px 8px;font-size:14px}}
-@media(max-width:1060px){#nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#071320;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}#nav.open{display:flex}#mbtn{display:block}.hd{position:relative}
+@media(max-width:1060px){#nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#071320;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}#nav.open{display:flex}#nav a.mob{display:block;color:var(--c)}#mbtn{display:block;margin-left:auto}.adm{margin-left:8px}.hd{position:relative}
  .hero,.two,.res{grid-template-columns:minmax(0,1fr)}.g4,.contact,.lins{grid-template-columns:repeat(2,minmax(0,1fr))}.recent{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.bb{display:grid}.g3{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.mapc .fig{aspect-ratio:1/1}.g2,.row,.contact,.lins{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:70px minmax(0,1fr);gap:12px}.date .d{font-size:22px}.board{padding:4px 14px}
+@media(max-width:600px){.adm span{display:none}.adm{padding:8px 10px}.logo b{font-size:16px}.mapc .fig{aspect-ratio:1/1}.g2,.row,.contact,.lins{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:70px minmax(0,1fr);gap:12px}.date .d{font-size:22px}.board{padding:4px 14px}
  .topbar .tr{display:none}.logo small{display:none}
  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute)}.stack .bar{justify-content:flex-start}
  .brow{grid-template-columns:6.5em minmax(0,1fr) 3.4em}}
@@ -209,8 +212,9 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  <a class="logo" href="#home"><svg width="38" height="38" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#3fe0ff" stroke-width="2"/><path d="M9 23V11h6a5 5 0 0 1 0 10h-6M19 23l6-12" stroke="#3fe0ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="25" cy="11" r="2.4" fill="#ff8a3d"/></svg><span><b>大業里便民服務網</b><small>桃園市桃園區・<span class="o-name">大業里辦公處</span></small></span></a>
  <button id="mbtn" aria-expanded="false" aria-controls="nav">選單</button>
  <nav id="nav">
-  <a href="#home">首頁</a><a href="#report">我要通報</a><a href="#lookup">案件查詢</a><a href="#board">最新公告</a><a href="#events">社區活動</a><a href="#roads">大業好家在</a><a href="#lin">各鄰鄰長</a><a href="#photos">活動照片</a><a href="#contact">聯絡里辦</a>
+  <a href="#home">首頁</a><a href="#report">我要通報</a><a href="#lookup">案件查詢</a><a href="#board">最新公告</a><a href="#events">社區活動</a><a href="#roads" class="x-rt">大業好家在</a><a href="#lin">各鄰鄰長</a><a href="#photos">活動照片</a><a href="#contact">聯絡里辦</a><a href="/admin" class="mob">里辦後台登入 ›</a>
  </nav>
+ <a class="adm" href="/admin" title="里辦後台登入（里長與代理人）" aria-label="里辦後台登入"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="12" height="8" rx="2"/><path d="M6 8V6a3 3 0 0 1 6 0v2"/></svg><span>里辦後台</span></a>
 </div></header>
 
 <main id="main">
@@ -218,9 +222,9 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 <div class="page" data-p="home">
 <section class="band"><div class="wrap hero">
  <div>
-  <div class="tag"><i></i>線上通報 24 小時受理</div>
-  <h1>美好大業里<br>共創幸福家園</h1>
-  <p class="lead">里民通報・社區服務・活動資訊・成果透明。路燈、坑洞、環境髒亂，拍照填地點一分鐘完成，里長親自到場處理並回報進度。</p>
+  <div class="tag"><i></i><span id="x-tag">線上通報 24 小時受理</span></div>
+  <h1 id="x-title">美好大業里<br>共創幸福家園</h1>
+  <p class="lead" id="x-lead">里民通報・社區服務・活動資訊・成果透明。路燈、坑洞、環境髒亂，拍照填地點一分鐘完成，里長親自到場處理並回報進度。</p>
   <div class="cta">
    <a class="pri" href="#report"><span class="ico"><svg width="24" height="24" fill="none" stroke="#3fe0ff" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg></span><span><b>我要通報</b><span>拍照上傳・反映問題</span></span><span class="arr">›</span></a>
    <a href="#lookup"><span class="ico"><svg width="24" height="24" fill="none" stroke="#3fe0ff" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></span><span><b>查詢案件進度</b><span>輸入案件編號，看處理到幾 %</span></span><span class="arr">›</span></a>
@@ -306,17 +310,17 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  </div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
- <div class="sh"><div><h2>大業好家在</h2><p class="sub">你家這條路，最近改善了什麼？依路段查看通報與改善件數，點進去看每一件的處理進度。</p></div><a class="more" href="#roads">查看所有路段 ›</a></div>
+<section class="band" style="padding-top:0" data-sec="roads"><div class="wrap">
+ <div class="sh"><div><h2 class="x-rt">大業好家在</h2><p class="sub" id="x-rs">你家這條路，最近改善了什麼？依路段查看通報與改善件數，點進去看每一件的處理進度。</p></div><a class="more" href="#roads">查看所有路段 ›</a></div>
  <div class="g4" id="h-roads"></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" data-sec="results"><div class="wrap">
  <div class="sh"><div><h2>服務成果</h2><p class="sub">網站受理的每一件通報都列入統計，處理結果公開透明。</p></div><a class="more" href="#lookup">查看完整成果 ›</a></div>
  <div class="card res" id="h-res"></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" data-sec="know"><div class="wrap">
  <div class="sh"><div><h2>認識大業里</h2><p class="sub" id="h-know-note">人口與戶數為概略數字。</p></div></div>
  <div class="g3 know">
   <a class="card" href="#lin"><div class="num" id="k-lin">16</div><small>鄰・查你的鄰長是誰 ›</small></a>
@@ -325,17 +329,17 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  </div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap g2">
- <div class="card"><div class="sh" style="margin-bottom:10px"><h2 style="font-size:24px;margin:0">里長今天去哪裡做事？</h2><a class="more" href="#work">巡里與里務動態 ›</a></div><div id="h-work"></div></div>
- <div class="card"><div class="sh" style="margin-bottom:0"><h2 style="font-size:24px;margin:0">最新公告</h2><a class="more" href="#board">查看全部 ›</a></div><div id="h-posts"></div></div>
+<section class="band" style="padding-top:0" data-sec="workposts"><div class="wrap g2">
+ <div class="card" data-sec="work"><div class="sh" style="margin-bottom:10px"><h2 style="font-size:24px;margin:0">里長今天去哪裡做事？</h2><a class="more" href="#work">巡里與里務動態 ›</a></div><div id="h-work"></div></div>
+ <div class="card" data-sec="posts"><div class="sh" style="margin-bottom:0"><h2 style="font-size:24px;margin:0">最新公告</h2><a class="more" href="#board">查看全部 ›</a></div><div id="h-posts"></div></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" data-sec="recent"><div class="wrap">
  <div class="sh"><div><h2>近期改善成果</h2><p class="sub">里辦公處公開的處理案件，不含通報人資料。</p></div><a class="more" href="#lookup">公開案件 ›</a></div>
  <div class="recent" id="h-recent"></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
+<section class="band" style="padding-top:0" data-sec="events"><div class="wrap">
  <div class="sh"><div><h2>社區活動</h2></div><a class="more" href="#events">全部活動 ›</a></div>
  <div class="g2" id="h-events"></div>
 </div></section>
@@ -345,22 +349,22 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 <section class="band page" data-p="report"><div class="wrap">
  <div class="crumb"><a href="#home">首頁</a><span>›</span><span>我要通報</span></div>
  <h2>我要通報問題</h2>
- <p class="sub">填寫後直接送到里辦公處並產生案件編號，可用編號查詢處理進度。緊急事故請撥 110 或 119，本網站不提供緊急救援。</p>
+ <p class="sub" id="x-rnote">填寫後直接送到里辦公處並產生案件編號，可用編號查詢處理進度。緊急事故請撥 110 或 119，本網站不提供緊急救援。</p>
  <div class="two">
   <form id="rf" class="card" novalidate>
    <div class="row">
-    <label>問題類別 <span class="req">*</span><select id="f-cat" required><option value="">請選擇</option></select></label>
-    <label>發生地點 <span class="req">*</span><input id="f-loc" required maxlength="120" placeholder="例：民富九街與民有十一街口" list="roadlist"></label>
+    <label><span>問題類別 <span class="req">*</span></span><select id="f-cat" required><option value="">請選擇</option></select></label>
+    <label><span>發生地點 <span class="req">*</span></span><input id="f-loc" required maxlength="120" placeholder="例：民富九街與民有十一街口" list="roadlist"></label>
    </div>
    <datalist id="roadlist"></datalist>
-   <label>問題說明 <span class="req">*</span><textarea id="f-desc" required maxlength="2000" placeholder="請描述狀況，例如：路燈晚上閃爍已三天"></textarea></label>
+   <label><span>問題說明 <span class="req">*</span></span><textarea id="f-desc" required maxlength="2000" placeholder="請描述狀況，例如：路燈晚上閃爍已三天"></textarea></label>
    <label>現場照片（選填）<input id="f-photo" type="file" accept="image/*"></label>
    <div class="file" id="f-prev"></div>
    <div class="row">
-    <label>聯絡人<input id="f-name" maxlength="40" placeholder="可匿名"></label>
-    <label>聯絡電話<input id="f-tel" maxlength="30" inputmode="tel" placeholder="方便回覆進度"></label>
+    <label><span>真實姓名 <span class="req">*</span></span><input id="f-name" maxlength="40" required autocomplete="name" placeholder="請填寫真實姓名"></label>
+    <label><span>聯絡電話 <span class="req">*</span></span><input id="f-tel" maxlength="30" required inputmode="tel" autocomplete="tel" placeholder="例：0912-345-678"></label>
    </div>
-   <p class="note" style="margin:0">聯絡資料與照片只有里辦公處看得到，不會公開。詳見<a href="#privacy">隱私權與個資告知</a>。</p>
+   <p class="note" style="margin:0">姓名與電話用來聯繫你了解狀況、回報處理結果，和照片一樣只有里辦公處看得到，不會公開。詳見<a href="#privacy">隱私權與個資告知</a>。</p>
    <button class="btn pri" type="submit" id="f-btn">送出通報</button>
    <p id="ferr" class="note" style="color:var(--hot);margin:0" aria-live="polite"></p>
   </form>
@@ -373,12 +377,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
    </div>
    <div class="card" style="margin-top:14px">
     <h3>處理流程</h3>
-    <div class="steps">
-     <div class="step"><span class="pill p0">1</span><div><b>受理</b><span>收到通報，建立案件</span></div><span class="num pc">10%</span></div>
-     <div class="step"><span class="pill p1">2</span><div><b>現場會勘</b><span>里長到場了解、拍照紀錄</span></div><span class="num pc">40%</span></div>
-     <div class="step"><span class="pill p1">3</span><div><b>反映追蹤</b><span>向公所、市府權責單位反映</span></div><span class="num pc">70%</span></div>
-     <div class="step"><span class="pill p2">4</span><div><b>改善結案</b><span>回報結果給通報人</span></div><span class="num pc">100%</span></div>
-    </div>
+    <div class="steps" id="x-steps"></div>
    </div>
   </div>
  </div>
@@ -432,8 +431,8 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 
 <!-- ===== 大業好家在 ===== -->
 <section class="band page" data-p="roads"><div class="wrap">
- <div class="crumb"><a href="#home">首頁</a><span>›</span><span>大業好家在</span></div>
- <h2>大業好家在</h2>
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span class="x-rt">大業好家在</span></div>
+ <h2 class="x-rt">大業好家在</h2>
  <p class="sub">大業里範圍內的路段與巷弄。選擇你住的路段，或輸入地址，看看最近有哪些通報、改善到哪裡。</p>
  <div class="lsearch"><label for="r-q" class="sr">輸入地址找路段</label><input id="r-q" type="search" placeholder="輸入地址，例：民有11街88號、春日路632巷"><span id="r-cnt" class="note" style="margin:0" aria-live="polite"></span></div>
  <div class="g3" id="roadl"></div>
@@ -470,11 +469,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 <section class="band page" data-p="privacy"><div class="wrap prose">
  <div class="crumb"><a href="#home">首頁</a><span>›</span><span>隱私權與個資告知</span></div>
  <h2>隱私權與個人資料告知</h2>
- <p>依個人資料保護法，說明本網站如何蒐集與使用你的資料。</p>
- <h3>蒐集哪些資料</h3><p>通報時填寫的聯絡人、聯絡電話、問題地點、說明與現場照片。聯絡人與電話可不填。</p>
- <h3>用在哪裡</h3><p>僅用於處理你通報的案件：聯繫你了解狀況、向權責單位反映、回報處理結果。不會用於其他用途，也不會提供給與案件無關的人。</p>
- <h3>哪些內容會公開</h3><p>里辦公處可能把案件公開在「公開案件」，只顯示案件編號、類別、地點、處理狀態與進度。你的姓名、電話與照片一律不公開。</p>
- <h3>保存與刪除</h3><p>資料保存至案件處理完畢後一段合理期間。若想查詢、更正或刪除你的資料，請來電或來信里辦公處。</p>
+ <div id="x-priv"></div>
  <h3>這台裝置</h3><p>網站會在你的瀏覽器記住你送出過的案件編號，方便查詢進度，不含其他個人資料。</p>
 </div></section>
 </main>
@@ -482,8 +477,8 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 <footer><div class="wrap">
  <b class="o-name" style="color:var(--ink)">大業里辦公處</b>
  <div><span class="o-addr">桃園市桃園區民有11街102號</span> ・ 電話 <a class="o-tel" href="tel:0900056380">0900-056-380</a></div>
- <div class="fl"><a href="#lookup">公開案件與成果</a><a href="#lookup">案件進度查詢</a><a href="#work">里長工作動態</a><a href="#privacy">隱私權與個資告知</a><a href="/admin">工作人員登入</a></div>
- <div>本網站為線上通報與資訊查詢平台，非緊急救援管道。緊急狀況請撥 110 或 119。</div>
+ <div class="fl"><a href="#lookup">公開案件與成果</a><a href="#lookup">案件進度查詢</a><a href="#work">里長工作動態</a><a href="#privacy">隱私權與個資告知</a><a href="/admin">里辦後台登入</a></div>
+ <div id="x-foot">本網站為線上通報與資訊查詢平台，非緊急救援管道。緊急狀況請撥 110 或 119。</div>
 </div></footer>
 
 <nav class="bb" aria-label="快捷選單">
@@ -510,7 +505,8 @@ const STATUS=[['已受理',10],['現場會勘',40],['反映追蹤',70],['已結�
 const ROADS=[['民有十一街','里辦公處所在'],['民有十二街',''],['民富九街',''],['民富十一街',''],['大業路一段','部分路段，黃昏市場一帶'],['經國路','部分路段，JC PARK 一帶'],['寶山街','部分路段'],['春日路610巷',''],['春日路632巷',''],['春日路685巷',''],['福元街248巷','']];
 const canon=t=>String(t||'').replace(/\s+/g,'').replace(/臺/g,'台').replace(/([一二三四五六七八九])?十([一二三四五六七八九])?/g,(m,a,b)=>String((a?'一二三四五六七八九'.indexOf(a)+1:1)*10+(b?'一二三四五六七八九'.indexOf(b)+1:0))).replace(/([一二三四五六七八九])(?=[段街巷弄])/g,m=>String('一二三四五六七八九'.indexOf(m)+1));
 const DEMO_CASES=[];
-const DEMO={demo:true,status:STATUS,
+const DEMO_SITE={heroTag:'線上通報 24 小時受理',heroTitle:'美好大業里\n共創幸福家園',heroLead:'里民通報・社區服務・活動資訊・成果透明。路燈、坑洞、環境髒亂，拍照填地點一分鐘完成，里長親自到場處理並回報進度。',roadsTitle:'大業好家在',roadsSub:'你家這條路，最近改善了什麼？依路段查看通報與改善件數，點進去看每一件的處理進度。',show:{roads:true,results:true,know:true,work:true,posts:true,recent:true,events:true},reportNote:'填寫後直接送到里辦公處並產生案件編號，可用編號查詢處理進度。緊急事故請撥 110 或 119，本網站不提供緊急救援。',stages:[{n:'已受理',p:10,d:'收到通報，建立案件'},{n:'現場會勘',p:40,d:'里長到場了解、拍照紀錄'},{n:'反映追蹤',p:70,d:'向公所、市府權責單位反映'},{n:'已結案',p:100,d:'回報結果給通報人'}],privacy:'依個人資料保護法，說明本網站如何蒐集與使用你的資料。\n\n【蒐集哪些資料】通報時填寫的聯絡人、聯絡電話、問題地點、說明與現場照片。真實姓名與聯絡電話為必填。\n\n【用在哪裡】僅用於處理你通報的案件：聯繫你了解狀況、向權責單位反映、回報處理結果。不會用於其他用途，也不會提供給與案件無關的人。\n\n【哪些內容會公開】里辦公處可能把案件公開在「公開案件」，只顯示案件編號、類別、地點、處理狀態與進度。你的姓名、電話與照片一律不公開。\n\n【保存與刪除】資料保存至案件處理完畢後一段合理期間。若想查詢、更正或刪除你的資料，請來電或來信里辦公處。',footerNote:'本網站為線上通報與資訊查詢平台，非緊急救援管道。緊急狀況請撥 110 或 119。'};
+const DEMO={demo:true,status:STATUS,site:DEMO_SITE,
  cats:['路燈故障','道路坑洞','交通號誌與安全','環境清潔','噪音與違停','公園與公共設施','長輩或弱勢關懷','其他'],
  postCats:['里務','里長動態','活動','安全','停水停電','其他'],
  contact:{office:'大業里辦公處',leader:'李訓賓',leaderTitle:'大業里里長',addr:'桃園市桃園區民有11街102號',addrNote:'可用 Google 地圖導航前往',phone:'0900-056-380',email:'stansllee@gmail.com'},
@@ -524,9 +520,10 @@ DEMO.roads=ROADS.map(r=>({k:r[0],n:r[0],note:r[1],total:0,done:0}));
 let S=DEMO,DEMO_MODE=false;
 const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'連線失敗，請稍後再試'),{status:r.status});return j};
 const pill=s=>['p0','p1','p1','p2'][s]||'p0';
+const nl2=t=>esc(t).replace(/\n/g,'<br>');
 const bar=p=>`<div class="bar"><i><b style="width:${+p}%"></b></i><span class="num">${+p}%</span></div>`;
 const dateBox=d=>{const [y,mo,da]=String(d).split('-');const wd=W[new Date(+y,mo-1,+da).getDay()]??'';return `<time class="date" datetime="${esc(d)}"><div class="m">${esc(y)}年${+mo}月</div><div class="d num">${+da}</div><div class="m">星期${wd}</div></time>`};
-const postHTML=p=>`<article class="post${p.pin?' pin':''}">${dateBox(p.d)}<div><h3>${p.pin?'<span class="chip hot">置頂</span>':''}<span class="chip">${esc(p.cat)}</span>${esc(p.t)}</h3>${p.b?`<p>${esc(p.b)}</p>`:''}${p.m?`<div class="meta">${esc(p.m)}</div>`:''}</div></article>`;
+const postHTML=p=>`<article class="post${p.pin?' pin':''}">${dateBox(p.d)}<div><h3>${p.pin?'<span class="chip hot">置頂</span>':''}<span class="chip">${esc(p.cat)}</span>${esc(p.t)}</h3>${p.b?`<p>${esc(p.b)}</p>`:''}${p.m?`<div class="meta">${esc(p.m)}</div>`:''}${p.img?`<img class="pimg" src="/post-img/${+p.id}" alt="${esc(p.t)}" loading="lazy">`:''}</div></article>`;
 
 /* ---------- 首頁與各區塊 ---------- */
 const roadCard=r=>`<a class="card road" href="#roads" data-road="${esc(r.k)}"><b>${esc(r.n)}</b><span class="rn">${esc(r.note||'')}</span><div class="rs"><div><span class="num">${+r.total}</span>通報</div><div><span class="num ok">${+r.done}</span>已改善</div></div></a>`;
@@ -539,6 +536,15 @@ const events=()=>{const t=today();const l=S.posts.filter(p=>p.cat==='活動');re
 const works=()=>S.posts.filter(p=>p.cat==='里長動態').sort((a,b)=>b.d.localeCompare(a.d));
 const workLi=p=>`<li><time>${esc(p.d)}</time><h3 style="margin:2px 0 0;font-size:17px">${esc(p.t)}</h3>${p.m?`<div style="font-size:14px">${esc(p.m)}</div>`:''}${p.b?`<p>${esc(p.b)}</p>`:''}</li>`;
 
+const drawSite=()=>{const x=S.site||DEMO_SITE;
+ $('x-tag').textContent=x.heroTag||'';$('x-title').innerHTML=nl2(x.heroTitle);$('x-lead').textContent=x.heroLead||'';
+ document.querySelectorAll('.x-rt').forEach(e=>e.textContent=x.roadsTitle);$('x-rs').textContent=x.roadsSub||'';
+ $('x-rnote').textContent=x.reportNote||'';$('x-foot').textContent=x.footerNote||'';
+ $('x-priv').innerHTML=String(x.privacy||'').split(/\n\s*\n/).map(p=>{const m=p.match(/^【(.+?)】([\s\S]*)$/);return m?`<h3>${esc(m[1])}</h3><p>${nl2(m[2].trim())}</p>`:`<p>${nl2(p)}</p>`}).join('');
+ $('x-steps').innerHTML=x.stages.map((st,i)=>`<div class="step"><span class="pill ${pill(i)}">${i+1}</span><div><b>${esc(st.n)}</b><span>${esc(st.d||'')}</span></div><span class="num pc">${+st.p}%</span></div>`).join('');
+ const sh=x.show||{};document.querySelectorAll('[data-sec]').forEach(e=>{const k=e.dataset.sec;e.hidden=k==='workposts'?!(sh.work||sh.posts):sh[k]===false});
+ const wp=document.querySelector('[data-sec=workposts] .wrap');if(wp)wp.classList.toggle('g2',!!(sh.work&&sh.posts));
+};
 const drawHome=()=>{
  $('h-roads').innerHTML=[...S.roads].sort((a,b)=>b.total-a.total).slice(0,4).map(roadCard).join('');
  $('h-res').innerHTML=resHTML();
@@ -597,7 +603,7 @@ const drawContact=()=>{const c=S.contact;
  document.querySelectorAll('.gmap').forEach(x=>x.href=gmap(c.addr));
  $('t-tel').textContent=c.phone;$('t-tel').href=telHref(c.phone);$('t-addr').textContent=c.addr;
  $('contactc').innerHTML=`<div class="card"><small style="color:var(--mute)">聯絡人</small><div class="v">${esc(c.leader)}</div><p class="note">${esc(c.leaderTitle)}</p></div>
- <div class="card"><small style="color:var(--mute)">里辦公處地址</small><div class="v">${esc(c.addr)}</div><p class="note">${esc(c.addrNote)}</p></div>
+ <div class="card"><small style="color:var(--mute)">里辦公處地址</small><div class="v">${esc(c.addr)}</div><p class="note">${esc(c.addrNote)}${c.hours?`<br>服務時間：${esc(c.hours)}`:''}</p></div>
  <div class="card"><small style="color:var(--mute)">服務電話</small><div class="v num" style="font-size:24px">${esc(c.phone)}</div><p class="note"><a href="${esc(telHref(c.phone))}">點此撥打</a></p></div>
  <div class="card"><small style="color:var(--mute)">電子郵件</small><div class="v">${esc(c.email)}</div><p class="note"><a href="mailto:${esc(c.email)}">寫信給里長</a></p></div>`;
  $('c-h').textContent='聯絡'+c.office;
@@ -639,7 +645,8 @@ $('f-photo').addEventListener('change',async e=>{const f=e.target.files[0];photo
 $('f-prev').addEventListener('click',e=>{if(e.target.id==='f-rm'){photo='';$('f-photo').value='';$('f-prev').innerHTML=''}});
 $('rf').addEventListener('submit',async e=>{e.preventDefault();
  const v=id=>$(id).value.trim();const b={cat:v('f-cat'),loc:v('f-loc'),desc:v('f-desc'),name:v('f-name'),tel:v('f-tel'),photo};
- if(!b.cat||!b.loc||!b.desc){$('ferr').textContent='請填寫類別、地點與問題說明。';return}
+ if(!b.cat||!b.loc||!b.desc||!b.name||!b.tel){$('ferr').textContent='請填寫類別、地點、問題說明、真實姓名與聯絡電話。';return}
+ if(b.tel.replace(/\D/g,'').length<8){$('ferr').textContent='聯絡電話格式不正確，請填寫市話或手機號碼。';return}
  $('ferr').textContent='';$('f-btn').disabled=true;$('f-btn').textContent='送出中…';
  try{let id;
   if(DEMO_MODE){const l=store(LKEY,'[]');const t=new Date().toISOString();id=`DY-${today().slice(2).replace(/-/g,'')}-${String(900+l.length+1)}`;l.unshift({id,cat:b.cat,loc:b.loc,status:0,pct:10,created:t,updated:t});save(LKEY,l)}
@@ -655,7 +662,7 @@ $('r-go').addEventListener('click',()=>{$('l-id').value=$('r-id').textContent;se
 const drawAll=()=>{
  $('f-cat').innerHTML='<option value="">請選擇</option>'+S.cats.map(c=>`<option>${esc(c)}</option>`).join('');
  $('roadlist').innerHTML=S.roads.map(r=>`<option value="${esc(r.n)}">`).join('');
- drawContact();drawHome();drawBoard();drawRoads();drawLin();drawGal();drawCasesPage();drawMine();
+ drawSite();drawContact();drawHome();drawBoard();drawRoads();drawLin();drawGal();drawCasesPage();drawMine();
  $('demo').hidden=!DEMO_MODE};
 async function load(){
  try{S=await api('/api/site');DEMO_MODE=false}catch(e){S=DEMO;DEMO_MODE=true}
