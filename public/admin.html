@@ -102,6 +102,8 @@ td{padding:9px 8px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:t
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .lgt{display:inline-grid;place-items:center;flex:none;background:#fff;border-radius:11px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+#tf-setup svg{display:block;width:100%;height:auto}
+input::placeholder{letter-spacing:normal}
 </style>
 </head>
 <body>
@@ -112,6 +114,7 @@ td{padding:9px 8px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:t
   <p class="note">里長與代理人登入後，可以修改網站上的所有內容。</p>
   <label>帳號<input id="lg-u" autocomplete="username" autocapitalize="none" required placeholder="里長主帳號請填 admin"></label>
   <label>密碼<input type="password" id="lg-pw" autocomplete="current-password" required></label>
+  <label>動態密碼<input id="lg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="已啟用者請輸入 6 碼" style="letter-spacing:.2em"></label>
   <button class="btn pri" type="submit">登入</button>
   <p id="lg-err" class="note" style="color:var(--bad)" aria-live="polite"></p>
   <a href="/" class="note">← 回到網站</a>
@@ -274,6 +277,7 @@ td{padding:9px 8px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:t
     <div class="card grid"><h3>帳號資訊</h3><div id="me-info"></div></div>
     <form class="card grid" id="pwf"><h3>修改密碼</h3><div id="pw-box"></div></form>
    </div>
+   <div class="card grid" style="margin-top:14px"><h3>動態密碼（兩步驟驗證）</h3><div id="tf-box" class="grid"></div></div>
    <div class="card grid" style="margin-top:14px" data-owner><h3>資料備份</h3><p class="note">下載網站的文字資料（公告、案件、各鄰、設定）。照片請到 Railway 的 Volume 備份。</p><div class="row"><a class="btn" href="/api/admin/backup">下載備份檔</a></div></div>
   </section>
   </main>
@@ -305,7 +309,7 @@ const showApp=async()=>{$('v-login').hidden=true;$('v-app').hidden=false;
  document.querySelectorAll('[data-chief]').forEach(e=>{e.hidden=!ME.master;e.disabled=!ME.master});
  await loadAll();go(location.hash.slice(1)||'dash')};
 $('lg').addEventListener('submit',async e=>{e.preventDefault();$('lg-err').textContent='';
- try{await api('/api/login','POST',{username:$('lg-u').value.trim(),password:$('lg-pw').value});$('lg-pw').value='';ME=await api('/api/admin/me');showApp()}catch(err){$('lg-err').textContent=err.message}});
+ try{await api('/api/login','POST',{username:$('lg-u').value.trim(),password:$('lg-pw').value,code:$('lg-code').value.replace(/\D/g,'')});$('lg-pw').value='';$('lg-code').value='';ME=await api('/api/admin/me');showApp()}catch(err){$('lg-err').textContent=err.message;$('lg-code').value='';if(/動態密碼/.test(err.message))$('lg-code').focus()}});
 document.querySelectorAll('[data-out]').forEach(b=>b.addEventListener('click',async()=>{await api('/api/admin/logout','POST',{}).catch(()=>{});showLogin()}));
 
 /* ---------- 切換頁面 ---------- */
@@ -321,7 +325,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!
 
 async function loadAll(){
  try{[S,R]=await Promise.all([api('/api/site'),api('/api/admin/reports')])}catch(e){toast(e.message,1);return}
- loadLogs(true);drawNotify();drawDash();drawCases();drawPosts();drawPhotos();drawRoads();drawLins();fillSite();fillBasic();drawMe();
+ loadLogs(true);drawNotify();drawDash();drawCases();drawPosts();drawPhotos();drawRoads();drawLins();fillSite();fillBasic();drawMe();drawTfa();
 }
 const reloadSite=async()=>{S=await api('/api/site')};
 const reloadCases=async()=>{R=await api('/api/admin/reports');drawCases();drawDash()};
@@ -502,14 +506,15 @@ document.addEventListener('click',e=>{if(e.target.id==='nt-test')busy(e.target,a
 let US=[];
 async function loadUsers(){if(ME.role!=='owner')return;try{US=await api('/api/admin/users')}catch(e){toast(e.message,1);return}
  $('ulist').innerHTML=`<div class="item" style="cursor:default;border-color:var(--hot)"><div><b>${esc((S.contact||{}).leader||'里長')}・里長（最高管理者）</b><span>帳號 admin・密碼在 Railway 設定・無法被停用或刪除</span></div><span class="pill p0">最高權限</span></div>`+
- (US.length?US.map(u=>`<div class="card" style="padding:14px" data-id="${+u.id}"><div class="row" style="justify-content:space-between"><div><b>${esc(u.name)}</b> <span class="note">帳號 ${esc(u.username)}・最近登入 ${u.last_login?esc(fmt(u.last_login,1)):'尚未登入'}</span></div><span class="pill ${u.disabled?'pg':'p2'}">${u.disabled?'已停用':'使用中'}</span></div>
+ (US.length?US.map(u=>`<div class="card" style="padding:14px" data-id="${+u.id}"><div class="row" style="justify-content:space-between"><div><b>${esc(u.name)}</b> <span class="note">帳號 ${esc(u.username)}・最近登入 ${u.last_login?esc(fmt(u.last_login,1)):'尚未登入'}</span></div><span class="row" style="gap:6px"><span class="pill ${u.twofa?'p1':'pg'}">${u.twofa?'動態密碼已啟用':'未啟用動態密碼'}</span><span class="pill ${u.disabled?'pg':'p2'}">${u.disabled?'已停用':'使用中'}</span></span></div>
  <div class="grid g3" style="margin-top:10px"><label>姓名<input data-f="name" value="${esc(u.name)}" maxlength="30"></label><label>角色<select data-f="role"><option value="editor"${u.role==='editor'?' selected':''}>代理人</option><option value="owner"${u.role==='owner'?' selected':''}${ME.master?'':' disabled'}>管理員</option></select></label><label>重設密碼（選填）<input data-f="password" type="password" autocomplete="new-password" placeholder="至少 8 個字"></label></div>
- ${!ME.master&&u.role==='owner'?'<p class="note" style="margin-top:10px">管理員帳號只有里長可以修改。</p>':''}<div class="row" style="margin-top:10px"${!ME.master&&u.role==='owner'?' hidden':''}><button class="btn sm pri" data-a="save">儲存</button><button class="btn sm" data-a="toggle">${u.disabled?'重新啟用':'停用'}</button><button class="btn sm del" data-a="del">刪除</button></div></div>`).join(''):'<p class="empty">還沒有代理人帳號。</p>')}
+ ${!ME.master&&u.role==='owner'?'<p class="note" style="margin-top:10px">管理員帳號只有里長可以修改。</p>':''}<div class="row" style="margin-top:10px"${!ME.master&&u.role==='owner'?' hidden':''}><button class="btn sm pri" data-a="save">儲存</button>${u.twofa?'<button class="btn sm" data-a="r2fa">重設動態密碼</button>':''}<button class="btn sm" data-a="toggle">${u.disabled?'重新啟用':'停用'}</button><button class="btn sm del" data-a="del">刪除</button></div></div>`).join(''):'<p class="empty">還沒有代理人帳號。</p>')}
 $('uf').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{
  await api('/api/admin/users','POST',{name:$('u-name').value,username:$('u-user').value,password:$('u-pw').value,role:$('u-role').value});
  toast('帳號已建立，請把帳號密碼交給代理人');$('uf').reset();loadUsers()})});
 $('ulist').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('[data-id]'),id=c.dataset.id,u=US.find(x=>x.id===+id),f=k=>c.querySelector(`[data-f=${k}]`).value;
  if(b.dataset.a==='save')busy(b,async()=>{const body={name:f('name'),role:f('role')};if(f('password'))body.password=f('password');await api('/api/admin/users/'+id,'POST',body);toast('已儲存');loadUsers()});
+ if(b.dataset.a==='r2fa'&&confirm(`確定重設 ${u.name} 的動態密碼？對方會被登出，之後只用密碼登入，再自己重新設定。`))busy(b,async()=>{await api('/api/admin/users/'+id,'POST',{reset2fa:true});toast('已重設動態密碼');loadUsers()});
  if(b.dataset.a==='toggle')busy(b,async()=>{await api('/api/admin/users/'+id,'POST',{disabled:!u.disabled});toast(u.disabled?'已重新啟用':'已停用，這個帳號會立即被登出');loadUsers()});
  if(b.dataset.a==='del'&&confirm(`確定刪除 ${u.name} 的帳號？`))busy(b,async()=>{await api('/api/admin/users/'+id,'DELETE',{});toast('已刪除');loadUsers()})});
 
@@ -518,6 +523,26 @@ async function loadLogs(quiet){try{LOGS=await api('/api/admin/logs')}catch(e){if
  $('logrows').innerHTML=LOGS.length?LOGS.map(l=>`<tr><td style="white-space:nowrap">${esc(fmt(l.at,1))}</td><td>${esc(l.who)}</td><td>${esc(l.action)}</td><td>${esc(l.detail)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">還沒有紀錄。</td></tr>';
  $('d-logs').innerHTML=LOGS.slice(0,8).map(l=>`<li><time>${esc(fmt(l.at))}</time>${esc(l.who.replace(/（.*）/,''))}・${esc(l.action)}${l.detail?`<div class="note">${esc(l.detail)}</div>`:''}</li>`).join('')||'<li class="note">還沒有紀錄。</li>'}
 $('lg-reload').addEventListener('click',()=>loadLogs());
+
+/* ---------- 動態密碼 ---------- */
+const drawTfa=()=>{const b=$('tf-box');
+ const lost=ME.master?'手機遺失或換手機時：到 Railway 的 Variables 新增 ADMIN_2FA_OFF，值填 1，主帳號就能暫時只用密碼登入；登入後關閉再重新設定，最後把這個變數刪掉。':'手機遺失或換手機時：請里長或管理員到「帳號管理」按「重設動態密碼」。';
+ b.innerHTML=ME.twofa?
+ `<p style="margin:0"><span class="pill p2">已啟用</span>　登入時除了密碼，還要輸入驗證器 App 上的 6 碼動態密碼。</p>
+ ${ME.twofaOff?'<p class="note" style="color:var(--hot)">注意：Railway 上設定了 ADMIN_2FA_OFF，主帳號現在登入不需要動態密碼。重新設定好後請把這個變數刪掉。</p>':''}
+ <p class="note">${lost}</p>
+ <form class="row" id="tf-off" style="align-items:flex-end"><label style="flex:1;min-width:180px">要關閉，請輸入目前的 6 碼<input id="tf-off-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required style="letter-spacing:.2em"></label><button class="btn del" type="submit">關閉動態密碼</button></form>`:
+ `<p style="margin:0"><span class="pill pg">尚未啟用</span>　建議啟用：就算密碼被別人知道，沒有你的手機也登不進來。</p>
+ <p class="note">先在手機安裝免費的「Google Authenticator」或「Microsoft Authenticator」，再按下面的按鈕。</p>
+ <div class="row"><button class="btn pri" type="button" id="tf-start">開始設定</button></div><div id="tf-setup" class="grid"></div>`};
+document.addEventListener('click',e=>{if(e.target.id!=='tf-start')return;busy(e.target,async()=>{const r=await api('/api/admin/2fa/setup','POST',{});e.target.closest('.row').remove();
+ $('tf-setup').innerHTML=`<div class="grid g2" style="align-items:center"><div style="background:#fff;border-radius:12px;padding:10px;max-width:230px">${r.qr}</div>
+ <ol class="note" style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px"><li>打開驗證器 App，按「＋」→「掃描 QR 碼」，掃左邊的圖。</li><li>無法掃描時，改選「輸入設定金鑰」，帳戶名稱填「大業里後台」，金鑰填：<br><b style="color:var(--ink);letter-spacing:.06em;word-break:break-all">${esc(r.secret)}</b></li><li>App 會出現「大業里後台」和一組 6 碼數字，把它填在下面。</li></ol></div>
+ <form class="row" id="tf-on" style="align-items:flex-end"><label style="flex:1;min-width:180px">App 上的 6 碼<input id="tf-on-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required style="letter-spacing:.2em"></label><button class="btn pri" type="submit">確認啟用</button></form>
+ <p class="note">這張 QR 碼和金鑰等同你的第二把鑰匙，請不要截圖傳給別人。</p>`;$('tf-on-code').focus()})});
+document.addEventListener('submit',e=>{
+ if(e.target.id==='tf-on'){e.preventDefault();busy(e.submitter,async()=>{await api('/api/admin/2fa/enable','POST',{code:$('tf-on-code').value.replace(/\D/g,'')});ME=await api('/api/admin/me');drawTfa();toast('動態密碼已啟用，下次登入要輸入 6 碼')})}
+ if(e.target.id==='tf-off'){e.preventDefault();if(!confirm('確定關閉動態密碼？關閉後只用密碼就能登入。'))return;busy(e.submitter,async()=>{await api('/api/admin/2fa/disable','POST',{code:$('tf-off-code').value.replace(/\D/g,'')});ME=await api('/api/admin/me');drawTfa();toast('已關閉動態密碼')})}});
 
 /* ---------- 我的帳號 ---------- */
 const drawMe=()=>{

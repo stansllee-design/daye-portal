@@ -2,18 +2,21 @@
 // 只用 Node.js 內建功能（需要 Node 22.5 以上），資料存在 SQLite 檔案。
 // 環境變數：ADMIN_PASSWORD（里長主帳號 admin 的密碼，必填）、DATA_DIR（資料夾，Railway 請設 /data）、PORT
 //          RESEND_API_KEY（選填，有新通報時寄通知信）、NOTIFY_EMAIL（選填，收通知的信箱，沒填就用基本資料裡的電子郵件）
+//          ADMIN_2FA_OFF（緊急用：設為 1 時，里長主帳號登入暫時不用動態密碼，例如手機遺失時）
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const qr = require('./qr.js');
 
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
+const ADMIN_2FA_OFF = /^(1|true|yes)$/i.test(process.env.ADMIN_2FA_OFF || '');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'daye.db'));
 db.exec(`PRAGMA journal_mode=WAL;
@@ -36,6 +39,10 @@ addCol('reports', 'source', "TEXT DEFAULT '網站'");
 addCol('report_updates', 'who', "TEXT DEFAULT ''");
 addCol('posts', 'img', 'BLOB');
 addCol('posts', 'img_mime', 'TEXT');
+addCol('users', 'totp', "TEXT DEFAULT ''");
+addCol('users', 'totp_pending', "TEXT DEFAULT ''");
+addCol('users', 'totp_last', 'INTEGER DEFAULT 0');
+db.exec('CREATE TABLE IF NOT EXISTS bot_used(nonce TEXT PRIMARY KEY, exp INTEGER)');
 if (!cols('sessions').length || !cols('sessions').includes('role')) {
   db.exec('DROP TABLE IF EXISTS sessions; CREATE TABLE sessions(sid TEXT PRIMARY KEY, exp INTEGER, uid INTEGER, uname TEXT, name TEXT, role TEXT)');
 }
@@ -174,6 +181,53 @@ function sessionOf(req) {
 const log = (s, action, detail = '') => db.prepare('INSERT INTO logs(at,who,action,detail) VALUES(?,?,?,?)').run(now(), s ? `${s.name}（${s.uname}）` : '系統', action, str(detail, 300));
 const checkPw = pw => { if (String(pw || '').length < 8) throw err(400, '密碼至少 8 個字。'); };
 
+// ---- 動態密碼（驗證器 App，TOTP 標準：每 30 秒換一組 6 碼，Google Authenticator、Microsoft Authenticator 都能用） ----
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const b32enc = buf => { let bits = 0, val = 0, out = ''; for (const b of buf) { val = ((val << 8) | b) & 0xffff; bits += 8; while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; } } if (bits) out += B32[(val << (5 - bits)) & 31]; return out; };
+const b32dec = str_ => { let bits = 0, val = 0; const out = []; for (const c of String(str_).toUpperCase().replace(/[\s=]/g, '')) { const i = B32.indexOf(c); if (i < 0) continue; val = ((val << 5) | i) & 0xffff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } } return Buffer.from(out); };
+function totpAt(secret, counter) {
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(counter));
+  const d = crypto.createHmac('sha1', b32dec(secret)).update(msg).digest(), o = d[d.length - 1] & 15;
+  return String((d.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+// 對了就回傳這組密碼的時間格（同一組不能重複使用），不對回傳 0。前後各容許 30 秒誤差。
+function checkTotp(secret, code, last = 0) {
+  code = String(code || '').replace(/\s/g, '');
+  if (!secret || !/^\d{6}$/.test(code)) return 0;
+  const c = Math.floor(Date.now() / 30000);
+  for (const k of [c - 1, c, c + 1]) if (k > last && same(totpAt(secret, k), code)) return k;
+  return 0;
+}
+// 讀寫某個帳號的動態密碼設定（里長主帳號存在 settings，其他帳號存在 users）
+function tfa(s) {
+  if (!s.uid) {
+    const t = { secret: '', pending: '', last: 0, ...(getSet('totp_admin') || {}) };
+    return { ...t, save: o => putSet('totp_admin', { secret: t.secret, pending: t.pending, last: t.last, ...o }) };
+  }
+  const u = db.prepare('SELECT totp,totp_pending,totp_last FROM users WHERE id=?').get(s.uid) || {};
+  const t = { secret: u.totp || '', pending: u.totp_pending || '', last: u.totp_last || 0 };
+  return { ...t, save: o => { const n = { ...t, ...o }; db.prepare('UPDATE users SET totp=?,totp_pending=?,totp_last=? WHERE id=?').run(n.secret, n.pending, n.last, s.uid); } };
+}
+const tfaRequired = s => !!tfa(s).secret && !(!s.uid && ADMIN_2FA_OFF);
+
+// ---- 通報的防機器人驗證：按下「我不是機器人」時，瀏覽器要先算出一道小題目（約 1 秒），每張驗證只能用一次 ----
+const BOT_BITS = 14;
+const BOT_KEY = (() => { let k = getSet('bot_key'); if (!k) { k = crypto.randomBytes(32).toString('hex'); putSet('bot_key', k); } return k; })();
+const botSig = (ts, nonce) => crypto.createHmac('sha256', BOT_KEY).update(`${ts}.${nonce}`).digest('hex').slice(0, 32);
+const zeroBits = buf => { let n = 0; for (const x of buf) { if (!x) { n += 8; continue; } n += Math.clz32(x) - 24; break; } return n; };
+function newChallenge() { const ts = Date.now(), nonce = crypto.randomBytes(12).toString('hex'); return { token: `${ts}.${nonce}.${botSig(ts, nonce)}`, bits: BOT_BITS }; }
+function botCheck(hv) {
+  const [ts, nonce, sig] = String((hv && hv.token) || '').split('.');
+  if (!ts || !nonce || !sig || !same(sig, botSig(ts, nonce))) return '請先按「我不是機器人」完成驗證。';
+  if (Date.now() - +ts > 2 * 3600e3) return '驗證已過期，請重新按「我不是機器人」。';
+  const n = String(hv.n ?? '');
+  if (!/^\d{1,9}$/.test(n) || zeroBits(crypto.createHash('sha256').update(`${ts}.${nonce}.${n}`).digest()) < BOT_BITS) return '機器人驗證沒有通過，請重新按「我不是機器人」。';
+  db.prepare('DELETE FROM bot_used WHERE exp<?').run(Date.now());
+  if (db.prepare('SELECT 1 FROM bot_used WHERE nonce=?').get(nonce)) return '這次驗證已經用過了，請重新按「我不是機器人」。';
+  db.prepare('INSERT INTO bot_used(nonce,exp) VALUES(?,?)').run(nonce, +ts + 2 * 3600e3);
+  return '';
+}
+
 // ---- 新通報通知信（透過 Resend 寄送；Railway 免費方案不能用一般 SMTP） ----
 const notifyTo = () => NOTIFY_EMAIL || (getSet('contact') || {}).email || '';
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -263,6 +317,10 @@ async function handle(req, res) {
     const r = db.prepare('SELECT img,img_mime FROM posts WHERE id=?').get(+m[1]);
     return r && r.img ? sendImage(res, r.img_mime, r.img) : fail(res, 404, '找不到圖片');
   }
+  if (M === 'GET' && p === '/api/challenge') {
+    if (limited(req, 'challenge', 30, 600e3)) return fail(res, 429, '操作太頻繁，請稍後再試。');
+    return send(res, 200, newChallenge());
+  }
   if (M === 'POST' && p === '/api/reports') {
     if (limited(req, 'report', 5, 600e3)) return fail(res, 429, '送出太頻繁，請稍後再試或直接來電。');
     const b = await readJson(req, 7e6), cats = getSite().cats;
@@ -271,8 +329,11 @@ async function handle(req, res) {
     const name = str(b.name, 40), tel = str(b.tel, 30);
     if (!name || !tel) return fail(res, 400, '請填寫真實姓名與聯絡電話。');
     if (tel.replace(/\D/g, '').length < 8) return fail(res, 400, '聯絡電話格式不正確，請填寫市話或手機號碼。');
+    if (str(b.website, 200)) return fail(res, 400, '送出失敗，請重新整理頁面再試一次。');
     let img = null;
     if (b.photo) { img = decodeImage(b.photo, 5e6); if (!img) return fail(res, 400, '照片格式不支援，請改用 JPG 或 PNG。'); }
+    const bad = botCheck(b.human);
+    if (bad) return fail(res, 400, bad);
     const id = newCaseId(), t = now(), p0 = statusList()[0][1];
     db.prepare("INSERT INTO reports(id,cat,loc,descr,name,tel,photo,photo_mime,status,pct,public,created,updated,source) VALUES(?,?,?,?,?,?,?,?,0,?,0,?,?,'網站')")
       .run(id, cat, loc, descr, name, tel, img ? img.buf : null, img ? img.mime : null, p0, t, t);
@@ -303,6 +364,13 @@ async function handle(req, res) {
       }
     }
     if (!s) return fail(res, 401, '帳號或密碼錯誤。');
+    if (tfaRequired(s)) {
+      const t = tfa(s);
+      if (!String(b.code || '').trim()) return fail(res, 401, '這個帳號已啟用動態密碼，請輸入驗證器 App 上的 6 碼。');
+      const k = checkTotp(t.secret, b.code, t.last);
+      if (!k) { log(s, '動態密碼錯誤'); return fail(res, 401, '動態密碼錯誤或已過期，請輸入驗證器 App 上最新的 6 碼。'); }
+      t.save({ last: k });
+    }
     const sid = crypto.randomBytes(32).toString('hex');
     db.prepare('DELETE FROM sessions WHERE exp<?').run(Date.now());
     db.prepare('INSERT INTO sessions(sid,exp,uid,uname,name,role) VALUES(?,?,?,?,?,?)').run(sidHash(sid), Date.now() + SESSION_MS, s.uid, s.uname, s.name, s.role);
@@ -327,10 +395,35 @@ async function admin(req, res, p, M, url, s) {
   const owner = () => { if (s.role !== 'owner') throw err(403, '只有里長或管理員可以做這件事。'); };
   const chief = (msg = '只有里長可以設定或變更管理員。') => { if (s.uid) throw err(403, msg); };
 
-  if (p === '/api/admin/me') return send(res, 200, { uname: s.uname, name: s.name, role: s.role, roleName: roleName(s), master: !s.uid, notify: { enabled: !!RESEND_API_KEY, to: notifyTo(), fixed: !!NOTIFY_EMAIL } });
+  if (p === '/api/admin/me') return send(res, 200, { uname: s.uname, name: s.name, role: s.role, roleName: roleName(s), master: !s.uid, twofa: !!tfa(s).secret, twofaOff: !s.uid && ADMIN_2FA_OFF, notify: { enabled: !!RESEND_API_KEY, to: notifyTo(), fixed: !!NOTIFY_EMAIL } });
   if (M === 'POST' && p === '/api/admin/notify-test') {
     const to = await sendMail({ subject: '【大業里便民服務網】測試通知信', html: `<div style="font-family:Arial,sans-serif;font-size:15px"><h2 style="color:#2e7d32">通知信設定成功</h2><p>以後里民送出通報時，就會寄到這個信箱。</p><p style="color:#99a;font-size:12px">由 ${h(s.name)} 在里辦後台寄出測試。</p></div>` });
     return ok('寄送測試通知信', to);
+  }
+  // 動態密碼：自己開啟、關閉
+  if (M === 'POST' && p === '/api/admin/2fa/setup') {
+    const t = tfa(s);
+    if (t.secret) return fail(res, 400, '已經啟用動態密碼了。');
+    const secret = b32enc(crypto.randomBytes(20)), label = `大業里後台:${s.uname}`;
+    t.save({ pending: secret });
+    const uri = `otpauth://totp/${encodeURIComponent(label)}?secret=${secret}&issuer=${encodeURIComponent('大業里後台')}&algorithm=SHA1&digits=6&period=30`;
+    return send(res, 200, { secret: secret.match(/.{1,4}/g).join(' '), qr: qr.svg(uri) });
+  }
+  if (M === 'POST' && p === '/api/admin/2fa/enable') {
+    const b = await readJson(req, 2e3), t = tfa(s);
+    if (t.secret) return fail(res, 400, '已經啟用動態密碼了。');
+    if (!t.pending) return fail(res, 400, '請先按「開始設定」。');
+    const k = checkTotp(t.pending, b.code);
+    if (!k) return fail(res, 400, '驗證碼不對。請確認手機時間是自動設定，再輸入 App 上最新的 6 碼。');
+    t.save({ secret: t.pending, pending: '', last: k });
+    return ok('啟用動態密碼');
+  }
+  if (M === 'POST' && p === '/api/admin/2fa/disable') {
+    const b = await readJson(req, 2e3), t = tfa(s);
+    if (!t.secret) return fail(res, 400, '目前沒有啟用動態密碼。');
+    if (!checkTotp(t.secret, b.code, t.last)) return fail(res, 400, '動態密碼錯誤，請輸入驗證器 App 上最新的 6 碼。');
+    t.save({ secret: '', pending: '', last: 0 });
+    return ok('關閉動態密碼');
   }
   if (M === 'POST' && p === '/api/admin/logout') {
     db.prepare('DELETE FROM sessions WHERE sid=?').run(sidHash(cookies(req).sid));
@@ -493,7 +586,7 @@ async function admin(req, res, p, M, url, s) {
   // 帳號管理（只有管理員）
   if (M === 'GET' && p === '/api/admin/users') {
     owner();
-    return send(res, 200, db.prepare('SELECT id,username,name,role,disabled,created,last_login FROM users ORDER BY id').all());
+    return send(res, 200, db.prepare('SELECT id,username,name,role,disabled,created,last_login,(totp<>\'\') AS twofa FROM users ORDER BY id').all());
   }
   if (M === 'POST' && p === '/api/admin/users') {
     owner();
@@ -517,8 +610,9 @@ async function admin(req, res, p, M, url, s) {
     const name = str(b.name, 30) || u.name, role = b.role === 'owner' ? 'owner' : b.role === 'editor' ? 'editor' : u.role, disabled = b.disabled === undefined ? u.disabled : (b.disabled ? 1 : 0);
     db.prepare('UPDATE users SET name=?,role=?,disabled=? WHERE id=?').run(name, role, disabled, u.id);
     if (b.password) { checkPw(b.password); const salt = crypto.randomBytes(16).toString('hex'); db.prepare('UPDATE users SET hash=?,salt=? WHERE id=?').run(hashPw(b.password, salt), salt, u.id); }
-    if (disabled || b.password) db.prepare('DELETE FROM sessions WHERE uid=?').run(u.id);
-    return ok('修改帳號', `${name}（${u.username}）${b.password ? '，重設密碼' : ''}${disabled ? '，停用' : ''}`);
+    if (b.reset2fa) db.prepare("UPDATE users SET totp='',totp_pending='',totp_last=0 WHERE id=?").run(u.id);
+    if (disabled || b.password || b.reset2fa) db.prepare('DELETE FROM sessions WHERE uid=?').run(u.id);
+    return ok('修改帳號', `${name}（${u.username}）${b.password ? '，重設密碼' : ''}${b.reset2fa ? '，重設動態密碼' : ''}${disabled ? '，停用' : ''}`);
   }
   if (M === 'DELETE' && (m = /^\/api\/admin\/users\/(\d+)$/.exec(p))) {
     owner();

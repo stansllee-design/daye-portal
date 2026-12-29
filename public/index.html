@@ -204,6 +204,20 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute)}.stack .bar{justify-content:flex-start}
  .brow{grid-template-columns:6.5em minmax(0,1fr) 3.4em}}
 .lgt{display:inline-grid;place-items:center;flex:none;background:#fff;border-radius:11px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+/* 防機器人驗證 */
+.human{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(5,13,22,.55);max-width:360px}
+.hv-box{display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;min-height:48px;padding:0;text-align:left}
+.hv-box:focus-visible{outline:2px solid var(--c);outline-offset:4px;border-radius:6px}
+.hv-chk{width:28px;height:28px;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;flex:none;transition:background .2s,border-color .2s}
+.hv-box:hover .hv-chk{border-color:var(--c)}
+.human[data-st=run] .hv-chk{border-color:var(--c);border-top-color:transparent;border-radius:50%;animation:hvspin .8s linear infinite}
+.human[data-st=ok] .hv-chk{border-color:var(--ok);background:var(--ok)}
+.human[data-st=ok] .hv-chk::after{content:'';width:7px;height:13px;border:solid #04121c;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.human[data-st=ok] #hv-txt{color:var(--ok)}.human[data-st=ok] .hv-box{cursor:default}
+.hv-tag{font-size:11px;color:var(--mute);text-align:right;line-height:1.35;flex:none}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0}
+@keyframes hvspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.human[data-st=run] .hv-chk{animation:none}}
 </style>
 </head>
 <body>
@@ -367,6 +381,8 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
     <label><span>聯絡電話 <span class="req">*</span></span><input id="f-tel" maxlength="30" required inputmode="tel" autocomplete="tel" placeholder="例：0912-345-678"></label>
    </div>
    <p class="note" style="margin:0">姓名與電話用來聯繫你了解狀況、回報處理結果，和照片一樣只有里辦公處看得到，不會公開。詳見<a href="#privacy">隱私權與個資告知</a>。</p>
+   <label class="hp" aria-hidden="true">網站（請留空）<input id="f-web" tabindex="-1" autocomplete="off"></label>
+   <div class="human" id="hv"><button type="button" class="hv-box" id="hv-btn" aria-pressed="false"><span class="hv-chk" aria-hidden="true"></span><span id="hv-txt">我不是機器人</span></button><span class="hv-tag">防機器人驗證<br>大業里便民服務網</span></div>
    <button class="btn pri" type="submit" id="f-btn">送出通報</button>
    <p id="ferr" class="note" style="color:var(--hot);margin:0" aria-live="polite"></p>
   </form>
@@ -645,10 +661,28 @@ let photo='';
 $('f-photo').addEventListener('change',async e=>{const f=e.target.files[0];photo='';$('f-prev').innerHTML='';if(!f)return;
  try{photo=await shrink(f);$('f-prev').innerHTML=`<img src="${photo}" alt="照片預覽"><button type="button" class="btn" id="f-rm">移除照片</button>`}catch(err){$('ferr').textContent=err.message}});
 $('f-prev').addEventListener('click',e=>{if(e.target.id==='f-rm'){photo='';$('f-photo').value='';$('f-prev').innerHTML=''}});
+/* ---------- 防機器人驗證：按下後由瀏覽器算一道小題目（約 1 秒），通過才能送出 ---------- */
+let HV=null;
+const hvSet=(st,t)=>{$('hv').dataset.st=st;$('hv-txt').textContent=t;$('hv-btn').setAttribute('aria-pressed',String(st==='ok'))};
+const hvReset=()=>{HV=null;hvSet('','我不是機器人')};
+const sha256=async t=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));
+const zeroBits=b=>{let n=0;for(const x of b){if(!x){n+=8;continue}n+=Math.clz32(x)-24;break}return n};
+$('hv-btn').addEventListener('click',async e=>{if(!e.isTrusted||HV||$('hv').dataset.st==='run')return;
+ hvSet('run','驗證中…');$('ferr').textContent='';const t0=Date.now();
+ try{let h;
+  if(DEMO_MODE)h={demo:1};
+  else{if(!window.crypto||!crypto.subtle)throw new Error('這個瀏覽器不支援，請改用 Chrome、Safari 或 Edge');
+   const c=await api('/api/challenge');const [ts,nonce]=c.token.split('.');let n=0;
+   while(zeroBits(await sha256(`${ts}.${nonce}.${n}`))<c.bits)n++;
+   h={token:c.token,n}}
+  const wait=700-(Date.now()-t0);if(wait>0)await new Promise(r=>setTimeout(r,wait));
+  HV=h;hvSet('ok','已確認不是機器人');
+ }catch(err){hvReset();$('ferr').textContent='驗證失敗：'+err.message}});
 $('rf').addEventListener('submit',async e=>{e.preventDefault();
- const v=id=>$(id).value.trim();const b={cat:v('f-cat'),loc:v('f-loc'),desc:v('f-desc'),name:v('f-name'),tel:v('f-tel'),photo};
+ const v=id=>$(id).value.trim();const b={cat:v('f-cat'),loc:v('f-loc'),desc:v('f-desc'),name:v('f-name'),tel:v('f-tel'),photo,website:$('f-web').value,human:HV};
  if(!b.cat||!b.loc||!b.desc||!b.name||!b.tel){$('ferr').textContent='請填寫類別、地點、問題說明、真實姓名與聯絡電話。';return}
  if(b.tel.replace(/\D/g,'').length<8){$('ferr').textContent='聯絡電話格式不正確，請填寫市話或手機號碼。';return}
+ if(!HV){$('ferr').textContent='請先按「我不是機器人」完成驗證。';$('hv-btn').focus();return}
  $('ferr').textContent='';$('f-btn').disabled=true;$('f-btn').textContent='送出中…';
  try{let id;
   if(DEMO_MODE){const l=store(LKEY,'[]');const t=new Date().toISOString();id=`DY-${today().slice(2).replace(/-/g,'')}-${String(900+l.length+1)}`;l.unshift({id,cat:b.cat,loc:b.loc,status:0,pct:10,created:t,updated:t});save(LKEY,l)}
@@ -656,7 +690,7 @@ $('rf').addEventListener('submit',async e=>{e.preventDefault();
   addId(id);$('r-id').textContent=id;$('r-msg').textContent=DEMO_MODE?'預覽模式：這筆通報只存在這台裝置，不會送到里辦公處。':'';$('res').classList.add('on');$('res').scrollIntoView({block:'nearest'});
   e.target.reset();photo='';$('f-prev').innerHTML='';if(!DEMO_MODE)load();
  }catch(err){$('ferr').textContent=err.message}
- finally{$('f-btn').disabled=false;$('f-btn').textContent='送出通報'}});
+ finally{$('f-btn').disabled=false;$('f-btn').textContent='送出通報';hvReset()}});
 $('r-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('r-id').textContent);$('r-msg').textContent='已複製案件編號。'}catch(e){$('r-msg').textContent='無法自動複製，請手動記下編號。'}});
 $('r-go').addEventListener('click',()=>{$('l-id').value=$('r-id').textContent;setTimeout(()=>$('lf').requestSubmit(),60)});
 
