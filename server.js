@@ -39,6 +39,8 @@ addCol('reports', 'source', "TEXT DEFAULT '網站'");
 addCol('report_updates', 'who', "TEXT DEFAULT ''");
 addCol('posts', 'img', 'BLOB');
 addCol('posts', 'img_mime', 'TEXT');
+addCol('posts', 'created', "TEXT DEFAULT ''");
+addCol('posts', 'updated', "TEXT DEFAULT ''");
 addCol('users', 'totp', "TEXT DEFAULT ''");
 addCol('users', 'totp_pending', "TEXT DEFAULT ''");
 addCol('users', 'totp_last', 'INTEGER DEFAULT 0');
@@ -276,9 +278,9 @@ function siteData() {
     site, roads, status: st, cats: site.cats, postCats: site.postCats,
     contact: getSet('contact'), stats: getSet('stats'),
     cases: { total: all.length, open: all.length - closed, closed },
-    posts: db.prepare('SELECT id,d,cat,t,b,m,pin,(img IS NOT NULL) img FROM posts ORDER BY pin DESC, d DESC, id DESC').all(),
+    posts: db.prepare('SELECT id,d,cat,t,b,m,pin,(img IS NOT NULL) img,created,updated FROM posts ORDER BY pin DESC, d DESC, id DESC').all(),
     lins: db.prepare('SELECT n,leader,tel,area FROM lins ORDER BY n').all(),
-    photos: db.prepare('SELECT id,t,d FROM photos ORDER BY d DESC, id DESC').all(),
+    photos: db.prepare('SELECT id,t,d,created FROM photos ORDER BY d DESC, id DESC').all(),
     publicCases: db.prepare('SELECT * FROM reports WHERE public=1 ORDER BY updated DESC LIMIT 60').all().map(r => publicCase(r, R, st)),
   };
 }
@@ -505,8 +507,9 @@ async function admin(req, res, p, M, url, s) {
     if (!d || !t) return fail(res, 400, '請填寫日期與標題。');
     const vals = [d, cats.includes(b.cat) ? b.cat : cats[0], t, str(b.b, 4000), str(b.m, 200), b.pin ? 1 : 0];
     let id = int(b.id, 0, 1e9, 0);
-    if (id) db.prepare('UPDATE posts SET d=?,cat=?,t=?,b=?,m=?,pin=? WHERE id=?').run(...vals, id);
-    else id = Number(db.prepare('INSERT INTO posts(d,cat,t,b,m,pin) VALUES(?,?,?,?,?,?)').run(...vals).lastInsertRowid);
+    const at = now();  // 作業當下的時間：新增時記為發布時間，之後每次修改記為更新時間
+    if (id) db.prepare("UPDATE posts SET d=?,cat=?,t=?,b=?,m=?,pin=?,updated=?,created=CASE WHEN created='' OR created IS NULL THEN ? ELSE created END WHERE id=?").run(...vals, at, at, id);
+    else id = Number(db.prepare('INSERT INTO posts(d,cat,t,b,m,pin,created,updated) VALUES(?,?,?,?,?,?,?,?)').run(...vals, at, at).lastInsertRowid);
     if (b.image) { const img = decodeImage(b.image, 5e6); if (!img) return fail(res, 400, '圖片格式不支援。'); db.prepare('UPDATE posts SET img=?,img_mime=? WHERE id=?').run(img.buf, img.mime, id); }
     if (b.removeImage) db.prepare('UPDATE posts SET img=NULL,img_mime=NULL WHERE id=?').run(id);
     return ok(b.id ? '修改公告' : '新增公告', `${vals[1]}：${t}`);
@@ -629,9 +632,9 @@ async function admin(req, res, p, M, url, s) {
     return send(res, 200, db.prepare('SELECT at,who,action,detail FROM logs ORDER BY id DESC LIMIT 300').all());
   if (M === 'GET' && p === '/api/admin/backup') {
     owner();
-    const data = { exported: now(), settings: db.prepare('SELECT * FROM settings').all(), posts: db.prepare('SELECT id,d,cat,t,b,m,pin FROM posts').all(),
+    const data = { exported: now(), settings: db.prepare('SELECT * FROM settings').all(), posts: db.prepare('SELECT id,d,cat,t,b,m,pin,created,updated FROM posts').all(),
       lins: db.prepare('SELECT * FROM lins').all(), reports: db.prepare('SELECT id,cat,loc,descr,name,tel,status,pct,public,memo,source,created,updated FROM reports').all(),
-      report_updates: db.prepare('SELECT * FROM report_updates').all(), photos: db.prepare('SELECT id,t,d FROM photos').all() };
+      report_updates: db.prepare('SELECT * FROM report_updates').all(), photos: db.prepare('SELECT id,t,d,created FROM photos').all() };
     log(s, '下載備份');
     return send(res, 200, JSON.stringify(data, null, 1), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="daye-backup-${new Date().toISOString().slice(0, 10)}.json"` });
   }
