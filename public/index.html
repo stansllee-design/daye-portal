@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>大業里便民服務網</title>
-<meta name="description" content="大業里辦公處：線上通報、案件進度、最新公告、社區活動、大業好家在、各鄰鄰長與活動照片。">
+<meta name="description" content="大業里辦公處：線上通報、案件進度、大業公佈欄、業來業好玩、大業好家在、大業好鄰長與大業回憶走廊。">
 <meta property="og:title" content="大業里便民服務網">
 <meta property="og:description" content="里民通報・社區服務・活動資訊・成果透明">
 <meta property="og:locale" content="zh_TW">
@@ -53,8 +53,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(5,13,22,.86);backdrop-fi
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);white-space:nowrap}
 .logo b{display:block;font-size:18px;font-weight:900;line-height:1.2}.logo small{display:block;font-size:12px;color:var(--mute)}
 .logo svg{flex:none}
-#nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
-#nav a{color:var(--mute);text-decoration:none;padding:10px 11px;border-radius:10px;font-size:15px}
+#nav{display:flex;gap:2px;margin-left:auto;flex-wrap:nowrap;justify-content:flex-end}
+#nav a{color:var(--mute);text-decoration:none;padding:10px 8px;border-radius:10px;font-size:15px;white-space:nowrap}
 #nav a:hover{color:var(--ink);background:rgba(63,224,255,.08)}
 #nav a[aria-current=page]{color:#021019;background:var(--c)}
 .adm{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-left:6px;padding:8px 12px;min-height:40px;border:1px solid var(--line);border-radius:10px;color:var(--mute);text-decoration:none;font-size:14px}.adm:hover{border-color:var(--c);color:var(--c)}
@@ -195,8 +195,8 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 .bb a.mid{color:#021019;background:linear-gradient(135deg,var(--c),var(--c2));margin:0 4px;font-weight:700}
 @keyframes pulse{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-width:1180px){#nav a{padding:10px 8px;font-size:14px}}
-@media(max-width:1060px){#nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#071320;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}#nav.open{display:flex}#nav a.mob{display:block;color:var(--c)}#mbtn{display:block;margin-left:auto}.adm{margin-left:8px}.hd{position:relative}
+@media(max-width:1440px){#nav a{padding:10px 6px;font-size:14px}}
+@media(max-width:1240px){#nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#071320;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}#nav.open{display:flex}#nav a.mob{display:block;color:var(--c)}#mbtn{display:block;margin-left:auto}.adm{margin-left:8px}.hd{position:relative}
  .hero,.two,.res{grid-template-columns:minmax(0,1fr)}.g4,.contact,.lins{grid-template-columns:repeat(2,minmax(0,1fr))}.recent{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.bb{display:grid}.g3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.adm span{display:none}.adm{padding:8px 10px}.logo b{font-size:16px}.mapc .fig{aspect-ratio:1/1}.g2,.row,.contact,.lins{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:70px minmax(0,1fr);gap:12px}.date .d{font-size:22px}.board{padding:4px 14px}
@@ -228,7 +228,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  <a class="logo" href="#home"><span class="lgt" style="width:40px;height:40px"><svg viewBox="250 220 524 412" width="33" height="26" aria-hidden="true"><g fill="none" stroke="#2e7d32" stroke-linecap="round" stroke-linejoin="round"><path d="M283 610V490L511 312L740 490V610" stroke-width="44"/><path d="M511 330V590" stroke-width="28"/></g><g fill="#43a047" stroke="#2e7d32" stroke-width="10" stroke-linejoin="round"><path d="M508 494C430 503 384 432 400 360C474 344 524 412 508 494Z"/><path d="M516 456C506 382 558 326 628 320C641 396 590 452 516 456Z"/><path d="M511 240C530 272 532 306 511 332C490 306 492 272 511 240Z"/></g></svg></span><span><b>大業里便民服務網</b><small>桃園市桃園區・<span class="o-name">大業里辦公處</span></small></span></a>
  <button id="mbtn" aria-expanded="false" aria-controls="nav">選單</button>
  <nav id="nav">
-  <a href="#home">首頁</a><a href="#report">我要通報</a><a href="#lookup">案件查詢</a><a href="#board">最新公告</a><a href="#events">社區活動</a><a href="#roads" class="x-rt">大業好家在</a><a href="#lin">各鄰鄰長</a><a href="#photos">活動照片</a><a href="#contact">聯絡里辦</a><a href="/admin" class="mob">里辦後台登入 ›</a>
+  <a href="#home">首頁</a><a href="#report">我要通報</a><a href="#lookup">案件查詢</a><a href="#board">大業公佈欄</a><a href="#events">業來業好玩</a><a href="#roads" class="x-rt">大業好家在</a><a href="#lin">大業好鄰長</a><a href="#photos">大業回憶走廊</a><a href="#contact">聯絡里辦</a><a href="/admin" class="mob">里辦後台登入 ›</a>
  </nav>
  <a class="adm" href="/admin" title="里辦後台登入（里長與代理人）" aria-label="里辦後台登入"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="12" height="8" rx="2"/><path d="M6 8V6a3 3 0 0 1 6 0v2"/></svg><span>里辦後台</span></a>
 </div></header>
@@ -347,7 +347,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 
 <section class="band" style="padding-top:0" data-sec="workposts"><div class="wrap g2">
  <div class="card" data-sec="work"><div class="sh" style="margin-bottom:10px"><h2 style="font-size:24px;margin:0">里長今天去哪裡做事？</h2><a class="more" href="#work">巡里與里務動態 ›</a></div><div id="h-work"></div></div>
- <div class="card" data-sec="posts"><div class="sh" style="margin-bottom:0"><h2 style="font-size:24px;margin:0">最新公告</h2><a class="more" href="#board">查看全部 ›</a></div><div id="h-posts"></div></div>
+ <div class="card" data-sec="posts"><div class="sh" style="margin-bottom:0"><h2 style="font-size:24px;margin:0">大業公佈欄</h2><a class="more" href="#board">查看全部 ›</a></div><div id="h-posts"></div></div>
 </div></section>
 
 <section class="band" style="padding-top:0" data-sec="recent"><div class="wrap">
@@ -356,7 +356,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 </div></section>
 
 <section class="band" style="padding-top:0" data-sec="events"><div class="wrap">
- <div class="sh"><div><h2>社區活動</h2></div><a class="more" href="#events">全部活動 ›</a></div>
+ <div class="sh"><div><h2>業來業好玩</h2></div><a class="more" href="#events">全部活動 ›</a></div>
  <div class="g2" id="h-events"></div>
 </div></section>
 </div>
@@ -422,19 +422,19 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  </div>
 </div></section>
 
-<!-- ===== 最新公告 ===== -->
+<!-- ===== 大業公佈欄 ===== -->
 <section class="band page" data-p="board"><div class="wrap">
- <div class="crumb"><a href="#home">首頁</a><span>›</span><span>最新公告</span></div>
- <h2>大業里公佈欄</h2>
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>大業公佈欄</span></div>
+ <h2>大業公佈欄</h2>
  <p class="sub">里內公告、停水停電、活動通知與服務資訊，依日期排列。</p>
  <div class="filt" id="bfilt" role="group" aria-label="公告分類"></div>
  <div class="card board" id="boardl"></div>
 </div></section>
 
-<!-- ===== 社區活動 ===== -->
+<!-- ===== 業來業好玩 ===== -->
 <section class="band page" data-p="events"><div class="wrap">
- <div class="crumb"><a href="#home">首頁</a><span>›</span><span>社區活動</span></div>
- <h2>社區活動</h2>
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>業來業好玩</span></div>
+ <h2>業來業好玩</h2>
  <p class="sub">課程、講座、節慶與親子活動，歡迎里民一起參加。</p>
  <div class="g2" id="evl"></div>
 </div></section>
@@ -457,10 +457,10 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  <div class="card" id="roadd" style="margin-top:16px" hidden></div>
 </div></section>
 
-<!-- ===== 各鄰鄰長 ===== -->
+<!-- ===== 大業好鄰長 ===== -->
 <section class="band page" data-p="lin"><div class="wrap">
- <div class="crumb"><a href="#home">首頁</a><span>›</span><span>各鄰鄰長</span></div>
- <h2>各鄰鄰長</h2>
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>大業好鄰長</span></div>
+ <h2>大業好鄰長</h2>
  <p class="sub">大業里共 16 鄰。輸入你住的街道、巷弄或門牌，就能找到所屬的鄰和鄰長。</p>
  <div class="lsearch"><label for="l-q" class="sr">搜尋街道或鄰別</label><input id="l-q" type="search" placeholder="例：民有十一街、春日路632巷、第 5 鄰"><span id="l-cnt" class="note" style="margin:0;white-space:nowrap" aria-live="polite"></span></div>
  <div class="lins" id="lins"></div>
@@ -468,8 +468,8 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 
 <!-- ===== 活動照片 ===== -->
 <section class="band page" data-p="photos"><div class="wrap">
- <div class="crumb"><a href="#home">首頁</a><span>›</span><span>里內活動照片</span></div>
- <div class="gh"><div><h2>里內活動照片</h2><p class="sub" style="margin-bottom:0">記錄大業里的大小活動與鄰里的好時光。</p></div>
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>大業回憶走廊</span></div>
+ <div class="gh"><div><h2>大業回憶走廊</h2><p class="sub" style="margin-bottom:0">記錄大業里的大小活動與鄰里的好時光。</p></div>
   <div class="gnav"><button class="btn" id="gprev" type="button" aria-label="上一張">‹</button><button class="btn" id="gnext" type="button" aria-label="下一張">›</button></div></div>
  <div class="gal" id="gal" tabindex="0" aria-label="活動照片，可用左右鍵瀏覽"></div>
 </div></section>
