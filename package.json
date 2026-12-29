@@ -1,0 +1,9 @@
+{
+  "name": "daye-community-portal",
+  "version": "1.0.0",
+  "description": "大業里便民服務網：線上通報、案件進度、公佈欄、各鄰鄰長、活動照片與里長管理後台",
+  "main": "server.js",
+  "private": true,
+  "scripts": { "start": "node --no-warnings server.js" },
+  "engines": { "node": ">=22.5.0" }
+}

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大業里便民服務網</title>
+<meta name="description" content="大業里辦公處：線上通報、案件進度、最新公告、社區活動、大業好家在、各鄰鄰長與活動照片。">
+<meta property="og:title" content="大業里便民服務網">
+<meta property="og:description" content="里民通報・社區服務・活動資訊・成果透明">
+<meta property="og:locale" content="zh_TW">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="theme-color" content="#050d16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="大業里">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 有溫度的科技服務站：清楚、透明、在地
+   IDEA: 大業里的服務控制台；找得到里辦公處、看得到每條路改善了什麼
+   PICTURE: 依實際街道繪製的大業里地圖，紅色大頭針標出民有11街102號
+   COLOUR and TYPE: 深夜藍黑底、電光青主色、暖橘重點；地圖用淺色真實地圖色；Noto Sans TC + Rajdhani 數字
+   LAYOUT: 頂部導覽 → 首頁總覽（地圖、入口、路段、成果、認識大業里、動態、公告、活動）→ 各分頁；手機底部快捷列 */
+:root{color-scheme:dark;--bg:#050d16;--panel:rgba(14,34,54,.66);--line:rgba(80,220,255,.18);--ink:#e6f4ff;--mute:#9bb8cc;--c:#3fe0ff;--c2:#1d8cff;--hot:#ff8a3d;--ok:#5cf2a6;--pin:#e5413b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(900px 500px at 85% -10%,rgba(29,140,255,.2),transparent 60%),
+ radial-gradient(700px 500px at -10% 40%,rgba(63,224,255,.08),transparent 60%),
+ linear-gradient(var(--line) 1px,transparent 1px) 0 0/44px 44px,
+ linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/44px 44px;
+ mask-image:linear-gradient(#000,rgba(0,0,0,.3))}
+a{color:var(--c)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--c);color:#021019;padding:10px 14px;border-radius:8px;z-index:50}.skip:focus{left:8px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(30px,4.5vw,64px) max(5vw,16px)}
+.num{font-family:Rajdhani,"Noto Sans TC",sans-serif;font-weight:700}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:0 0 14px;text-wrap:balance;font-weight:900}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.15;margin:0 0 8px;font-weight:900;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 24px;max-width:62ch}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sh .sub{margin:0}
+.more{font-weight:700;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+/* header */
+.topbar{font-size:14px;color:var(--mute);border-bottom:1px solid var(--line);padding:6px max(5vw,16px);display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.topbar a{color:var(--c);text-decoration:none}
+header{position:sticky;top:0;z-index:20;background:rgba(5,13,22,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:14px;padding:8px max(5vw,16px);max-width:1340px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.logo b{display:block;font-size:18px;font-weight:900;line-height:1.2}.logo small{display:block;font-size:12px;color:var(--mute)}
+.logo svg{flex:none}
+#nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+#nav a{color:var(--mute);text-decoration:none;padding:10px 11px;border-radius:10px;font-size:15px}
+#nav a:hover{color:var(--ink);background:rgba(63,224,255,.08)}
+#nav a[aria-current=page]{color:#021019;background:var(--c)}
+#mbtn{display:none;margin-left:auto;background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;min-height:44px;padding:0 14px;font:inherit}
+/* pages */
+.page{display:none}.page.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.crumb{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-bottom:10px}.crumb a{color:var(--c);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(20px,3.5vw,48px);align-items:center}
+.tag{display:inline-flex;align-items:center;gap:8px;color:var(--c);font-weight:700;margin-bottom:12px}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 2s infinite}
+.lead{color:var(--mute);font-size:17px;margin:0 0 22px}
+.cta{display:grid;gap:10px}
+.cta a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);transition:border-color .2s,transform .2s}
+.cta a:hover{border-color:var(--c);transform:translateX(3px)}
+.cta a.pri{background:linear-gradient(135deg,rgba(63,224,255,.22),rgba(29,140,255,.16));border-color:var(--c)}
+.cta b{display:block;font-size:17px}.cta span{font-size:14px;color:var(--mute)}
+.cta .arr{color:var(--c);font-size:22px}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(63,224,255,.1);flex:none}
+/* map */
+.mapc{border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#eef1f4;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.mapc .fig{position:relative;aspect-ratio:760/520}
+.mapc svg{position:absolute;inset:0;width:100%;height:100%}
+.mapbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;background:#0b1c2c;border-top:1px solid var(--line)}
+.mapbar b{display:block}.mapbar span{font-size:14px;color:var(--mute)}
+.mapbar .btns{gap:8px}
+.drop{transform-box:fill-box;transform-origin:50% 100%;animation:drop .7s cubic-bezier(.3,1.6,.5,1) both .2s}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.ring{transform-box:fill-box;transform-origin:center;animation:ring 2.2s ease-out infinite}
+@keyframes ring{from{transform:scale(.4);opacity:.7}to{transform:scale(2.2);opacity:0}}
+/* buttons */
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:12px;font:700 15px "Noto Sans TC",sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--c);color:var(--c);background:transparent}
+.btn.pri{background:linear-gradient(135deg,var(--c),var(--c2));color:#021019;border:0;box-shadow:0 8px 26px rgba(63,224,255,.28)}
+.btn:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+/* cards & grids */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(6px)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+a.card{text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}a.card:hover{border-color:var(--c);transform:translateY(-2px)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.empty{color:var(--mute);font-size:15px;padding:10px 0}
+/* roads */
+.road b{display:block;font-size:19px}.road .rn{display:block;font-size:13px;color:var(--mute);min-height:1.3em}
+.road .rs{display:flex;gap:18px;margin-top:10px}
+.road .rs div{font-size:13px;color:var(--mute)}.road .rs .num{display:block;font-size:26px;color:var(--c);line-height:1.1}.road .rs .ok{color:var(--ok)}
+.road.sel{border-color:var(--hot)}
+/* results */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:center}
+.big{font-size:clamp(44px,6vw,68px);line-height:1;color:var(--c)}
+.big small{font-size:.4em;color:var(--mute);margin-left:4px}
+.stack3{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:12px;align-items:center;font-size:15px}
+.brow i{display:block;height:10px;border-radius:9px;background:rgba(63,224,255,.12);overflow:hidden}.brow i b{display:block;height:100%;border-radius:9px}
+.brow .num{text-align:right;font-size:18px}
+/* know */
+.know .num{font-size:clamp(34px,4vw,44px);color:var(--c);line-height:1}
+.know small{display:block;color:var(--mute);margin-top:6px}
+/* lists */
+.post{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px dashed var(--line)}
+.post:last-child{border-bottom:0}
+.date{border:1px solid var(--line);border-radius:12px;text-align:center;padding:8px 4px;background:rgba(3,10,18,.6);align-self:start}
+.date .d{font-size:28px;line-height:1;color:var(--c)}.date .m{font-size:12px;color:var(--mute);white-space:nowrap}
+.post.pin .date{border-color:var(--hot)}.post.pin .date .d{color:var(--hot)}
+.post h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.post p{margin:4px 0 0;color:var(--mute);font-size:15px;white-space:pre-line}
+.post .meta{font-size:14px;color:var(--ink);margin-top:6px}
+.chip{font-size:13px;font-weight:500;padding:2px 10px;border-radius:999px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
+.chip.hot{border-color:var(--hot);color:var(--hot)}.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.off{border-color:var(--mute);color:var(--mute)}
+.board{padding:4px 20px}
+.filt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filt button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+.filt button[aria-pressed=true]{border-color:var(--c);color:#021019;background:var(--c)}
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line);display:grid;gap:18px}
+.tl li{position:relative}.tl li::before{content:"";position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.tl time{font-size:13px;color:var(--mute)}.tl p{margin:2px 0 0;color:var(--mute);font-size:15px;white-space:pre-line}
+/* forms */
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:start}
+form{display:grid;gap:14px}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+input,select,textarea{font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:rgba(3,10,18,.75);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.req{color:var(--hot)}
+.result{display:none;border:1px solid var(--ok);border-radius:14px;padding:16px;background:rgba(92,242,166,.06)}.result.on{display:block}
+.cid{font-size:28px;color:var(--ok)}
+.steps{display:grid;gap:10px;margin-top:12px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(3,10,18,.5)}
+.step b{display:block;font-size:15px}.step span{font-size:13px;color:var(--mute)}.step .pc{color:var(--c);font-size:18px}
+.pill{font-size:13px;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid}
+.p0{color:var(--hot);border-color:var(--hot)}.p1{color:var(--c);border-color:var(--c)}.p2{color:var(--ok);border-color:var(--ok)}
+.file{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.file img{max-height:90px;border-radius:10px;border:1px solid var(--line)}
+/* tables */
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:14px;padding:10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:middle}
+.n{text-align:right}
+.bar{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.bar i{display:block;width:90px;height:8px;border-radius:9px;background:rgba(63,224,255,.12);overflow:hidden}.bar i b{display:block;height:100%;background:linear-gradient(90deg,var(--c2),var(--c))}
+.bar .num{font-size:18px;color:var(--c);min-width:3.2em;text-align:right;white-space:nowrap}
+.found{margin-top:12px;border:1px solid var(--c);border-radius:12px;padding:14px;display:grid;gap:10px}
+.found .bigp{font-size:40px;color:var(--c);line-height:1}
+.track{height:10px;border-radius:9px;background:rgba(63,224,255,.12);overflow:hidden}.track b{display:block;height:100%;background:linear-gradient(90deg,var(--c2),var(--c))}
+.recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.recent .card{display:grid;gap:8px}.recent .loc{font-size:15px;color:var(--mute)}
+/* lins */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.lsearch{display:flex;gap:14px;align-items:center;margin-bottom:16px;flex-wrap:wrap}.lsearch input{flex:1 1 280px;max-width:520px}
+.lins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lin{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:18px}
+.lin .no{width:58px;height:58px;border-radius:14px;border:1px solid var(--c);display:grid;place-items:center;text-align:center;line-height:1;background:rgba(63,224,255,.07)}
+.lin .no b{font-size:26px;color:var(--c)}.lin .no small{font-size:12px;color:var(--mute);display:block;margin-top:2px}
+.lin h3{margin:0 0 2px}.lin .r{font-size:14px;color:var(--mute);margin:4px 0 0}.lin .t{font-size:15px;white-space:nowrap}.tbd{color:var(--mute);font-weight:400}
+.lin.hit{border-color:var(--hot)}
+/* gallery */
+.gh{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.gnav{display:flex;gap:8px}.gnav .btn{width:48px;padding:0;font-size:24px}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-color:var(--c2) transparent}
+.ph{flex:0 0 min(78vw,360px);scroll-snap-align:start;margin:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel)}
+.ph .img{aspect-ratio:4/3;background:linear-gradient(150deg,#0e2b44,#071320)}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph figcaption{padding:14px 16px}.ph figcaption b{display:block}.ph figcaption span{font-size:13px;color:var(--mute)}
+/* contact */
+.contact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.contact .v{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.prose{max-width:72ch}.prose h3{margin-top:22px}.prose p,.prose li{color:var(--mute)}
+.demo{background:rgba(255,138,61,.12);border-bottom:1px solid rgba(255,138,61,.4);color:#ffc9a6;font-size:14px;text-align:center;padding:8px 16px}
+footer{border-top:1px solid var(--line);padding:28px max(5vw,16px) 100px;color:var(--mute);font-size:14px}
+footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+/* mobile bottom bar */
+.bb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(6,16,27,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr))}
+.bb a{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);text-decoration:none;padding:6px 0;min-height:52px;border-radius:12px}
+.bb a[aria-current=page]{color:var(--c)}
+.bb a.mid{color:#021019;background:linear-gradient(135deg,var(--c),var(--c2));margin:0 4px;font-weight:700}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1180px){#nav a{padding:10px 8px;font-size:14px}}
+@media(max-width:1060px){#nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#071320;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}#nav.open{display:flex}#mbtn{display:block}.hd{position:relative}
+ .hero,.two,.res{grid-template-columns:minmax(0,1fr)}.g4,.contact,.lins{grid-template-columns:repeat(2,minmax(0,1fr))}.recent{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.bb{display:grid}.g3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mapc .fig{aspect-ratio:1/1}.g2,.row,.contact,.lins{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:70px minmax(0,1fr);gap:12px}.date .d{font-size:22px}.board{padding:4px 14px}
+ .topbar .tr{display:none}.logo small{display:none}
+ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute)}.stack .bar{justify-content:flex-start}
+ .brow{grid-template-columns:6.5em minmax(0,1fr) 3.4em}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳至主要內容</a>
+<div id="demo" class="demo" hidden>預覽版：這個頁面尚未連接里辦公處後台，送出的通報只會存在這台裝置。</div>
+<div class="topbar"><span>服務電話：<a id="t-tel" href="tel:0900056380">0900-056-380</a></span><span class="tr" id="t-addr">桃園市桃園區民有11街102號</span></div>
+<header><div class="hd">
+ <a class="logo" href="#home"><svg width="38" height="38" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#3fe0ff" stroke-width="2"/><path d="M9 23V11h6a5 5 0 0 1 0 10h-6M19 23l6-12" stroke="#3fe0ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="25" cy="11" r="2.4" fill="#ff8a3d"/></svg><span><b>大業里便民服務網</b><small>桃園市桃園區・<span class="o-name">大業里辦公處</span></small></span></a>
+ <button id="mbtn" aria-expanded="false" aria-controls="nav">選單</button>
+ <nav id="nav">
+  <a href="#home">首頁</a><a href="#report">我要通報</a><a href="#lookup">案件查詢</a><a href="#board">最新公告</a><a href="#events">社區活動</a><a href="#roads">大業好家在</a><a href="#lin">各鄰鄰長</a><a href="#photos">活動照片</a><a href="#contact">聯絡里辦</a>
+ </nav>
+</div></header>
+
+<main id="main">
+<!-- ===== 首頁 ===== -->
+<div class="page" data-p="home">
+<section class="band"><div class="wrap hero">
+ <div>
+  <div class="tag"><i></i>線上通報 24 小時受理</div>
+  <h1>美好大業里<br>共創幸福家園</h1>
+  <p class="lead">里民通報・社區服務・活動資訊・成果透明。路燈、坑洞、環境髒亂，拍照填地點一分鐘完成，里長親自到場處理並回報進度。</p>
+  <div class="cta">
+   <a class="pri" href="#report"><span class="ico"><svg width="24" height="24" fill="none" stroke="#3fe0ff" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg></span><span><b>我要通報</b><span>拍照上傳・反映問題</span></span><span class="arr">›</span></a>
+   <a href="#lookup"><span class="ico"><svg width="24" height="24" fill="none" stroke="#3fe0ff" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></span><span><b>查詢案件進度</b><span>輸入案件編號，看處理到幾 %</span></span><span class="arr">›</span></a>
+   <a href="#contact"><span class="ico"><svg width="24" height="24" fill="none" stroke="#3fe0ff" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><span><b>里辦公處在哪裡</b><span class="o-addr">民有11街102號</span></span><span class="arr">›</span></a>
+  </div>
+ </div>
+ <div class="mapc">
+  <div class="fig" role="img" aria-label="大業里地圖：里辦公處位於民有十一街102號，西邊是春日路，東邊是大業路一段，北邊是寶山街，南邊是民富九街與南崁溪">
+   <svg viewBox="300 150 760 520" preserveAspectRatio="xMidYMid slice">
+    <rect x="300" y="150" width="760" height="520" fill="#eef1f4"/>
+    <!-- 街廓 -->
+    <g fill="#e2e6eb">
+     <path d="M330 300 470 255 495 330 430 400 345 420z"/><path d="M520 215 610 185 640 285 545 320z"/><path d="M660 175 880 100 920 230 700 300z"/>
+     <path d="M535 345 625 305 700 370 615 450z"/><path d="M740 330 960 260 1000 380 790 450z"/><path d="M640 470 760 400 830 500 690 525z"/>
+     <path d="M420 440 560 420 580 520 440 570z"/><path d="M860 470 1040 420 1060 540 890 600z"/><path d="M600 560 820 530 830 610 640 640z"/>
+    </g>
+    <g fill="#d9dee4"><rect x="560" y="330" width="46" height="40" rx="3" transform="rotate(-20 583 350)"/><rect x="760" y="350" width="70" height="40" rx="3" transform="rotate(-18 795 370)"/><rect x="890" y="300" width="60" height="44" rx="3" transform="rotate(-18 920 322)"/><rect x="460" y="460" width="56" height="36" rx="3" transform="rotate(-12 488 478)"/></g>
+    <!-- 公園與河流 -->
+    <path d="M528 408 562 400 570 432 536 440z" fill="#c9e7c0"/>
+    <path d="M300 520 C360 540 440 575 520 590 S640 610 680 660 L705 670 L660 670 C630 640 570 628 515 618 S360 585 300 562z" fill="#a9d6ef"/>
+    <!-- 道路：外框 -->
+    <g fill="none" stroke="#cfd5dc" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M300 268 300 268M290 300 560 200 900 80" stroke-width="15"/>
+     <path d="M430 405 640 300 1060 150" stroke-width="13"/>
+     <path d="M500 330 575 430 650 600" stroke-width="13"/>
+     <path d="M615 455 780 360 960 352" stroke-width="12"/>
+     <path d="M400 600 560 545 700 505 1060 395" stroke-width="13"/>
+     <path d="M580 575 840 560" stroke-width="9"/>
+     <path d="M360 400 500 370M360 420 500 395" stroke-width="8"/>
+     <path d="M660 300 610 180M720 280 690 170" stroke-width="9"/>
+     <path d="M215 150 480 900" stroke-width="30"/>
+     <path d="M470 150 600 230 720 370 860 560 980 900" stroke-width="26"/>
+     <path d="M300 820 700 735 1060 610" stroke-width="26"/>
+    </g>
+    <!-- 道路：路面 -->
+    <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M290 300 560 200 900 80" stroke-width="11"/>
+     <path d="M430 405 640 300 1060 150" stroke-width="9"/>
+     <path d="M500 330 575 430 650 600" stroke-width="9"/>
+     <path d="M615 455 780 360 960 352" stroke-width="8"/>
+     <path d="M400 600 560 545 700 505 1060 395" stroke-width="9"/>
+     <path d="M580 575 840 560" stroke-width="6"/>
+     <path d="M360 400 500 370M360 420 500 395" stroke-width="5"/>
+     <path d="M660 300 610 180M720 280 690 170" stroke-width="6"/>
+    </g>
+    <g fill="none" stroke="#fde9a8" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M215 150 480 900" stroke-width="24"/>
+     <path d="M470 150 600 230 720 370 860 560 980 900" stroke-width="20"/>
+     <path d="M300 820 700 735 1060 610" stroke-width="20"/>
+    </g>
+    <!-- 路名 -->
+    <g font-family="Noto Sans TC,sans-serif" font-size="15" font-weight="500" fill="#5f6b78" paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round">
+     <text transform="translate(330 610) rotate(70)" font-size="17" font-weight="700" fill="#6b5a1e">春日路</text>
+     <text transform="translate(735 395) rotate(53)" font-size="17" font-weight="700" fill="#6b5a1e">大業路一段</text>
+     <text transform="translate(700 214) rotate(-19)">寶山街</text>
+     <text transform="translate(790 248) rotate(-19)">民富十一街</text>
+     <text transform="translate(512 352) rotate(53)">民有十一街</text>
+     <text transform="translate(880 444) rotate(-17)">民富九街</text>
+     <text transform="translate(800 368) rotate(-3)">福元街</text>
+     <text transform="translate(370 392) rotate(-12)" font-size="13">春日路632巷</text>
+     <text transform="translate(650 572) rotate(-3)" font-size="13">春日路610巷</text>
+     <text x="420" y="605" font-size="13" fill="#3d7ea6" stroke="none" transform="rotate(14 420 605)">南崁溪</text>
+    </g>
+    <!-- 指北 -->
+    <g transform="translate(1020 190)"><circle r="17" fill="#fff" stroke="#cfd5dc"/><path d="M0-11 6 7 0 3-6 7z" fill="#e5413b"/><text y="-22" text-anchor="middle" font-size="12" font-weight="700" fill="#5f6b78" font-family="Noto Sans TC,sans-serif">N</text></g>
+    <!-- 里辦公處 -->
+    <circle class="ring" cx="603" cy="447" r="22" fill="#e5413b" opacity=".35"/>
+    <g class="drop">
+     <ellipse cx="603" cy="449" rx="9" ry="3.5" fill="#000" opacity=".25"/>
+     <path d="M603 449c-4-10-20-22-20-36a20 20 0 0 1 40 0c0 14-16 26-20 36z" fill="#e5413b" stroke="#a52520" stroke-width="2"/>
+     <circle cx="603" cy="413" r="7" fill="#fff"/>
+    </g>
+    <g font-family="Noto Sans TC,sans-serif">
+     <rect x="418" y="458" width="164" height="50" rx="10" fill="#fff" stroke="#e5413b" stroke-width="2"/>
+     <path d="M582 470 596 452" stroke="#e5413b" stroke-width="2"/>
+     <text x="432" y="480" font-size="16" font-weight="900" fill="#1f2933">大業里辦公處</text>
+     <text x="432" y="499" font-size="13" fill="#5f6b78">民有十一街102號</text>
+    </g>
+   </svg>
+  </div>
+  <div class="mapbar"><div><b class="o-name">大業里辦公處</b><span class="o-addr">桃園市桃園區民有11街102號</span></div>
+   <div class="btns"><a class="btn pri gmap" href="https://www.google.com/maps/search/?api=1&query=%E6%A1%83%E5%9C%92%E5%B8%82%E6%A1%83%E5%9C%92%E5%8D%80%E6%B0%91%E6%9C%8911%E8%A1%97102%E8%99%9F" target="_blank" rel="noopener">Google 地圖導航</a></div></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sh"><div><h2>大業好家在</h2><p class="sub">你家這條路，最近改善了什麼？依路段查看通報與改善件數，點進去看每一件的處理進度。</p></div><a class="more" href="#roads">查看所有路段 ›</a></div>
+ <div class="g4" id="h-roads"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sh"><div><h2>服務成果</h2><p class="sub">網站受理的每一件通報都列入統計，處理結果公開透明。</p></div><a class="more" href="#lookup">查看完整成果 ›</a></div>
+ <div class="card res" id="h-res"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sh"><div><h2>認識大業里</h2><p class="sub" id="h-know-note">人口與戶數為概略數字。</p></div></div>
+ <div class="g3 know">
+  <a class="card" href="#lin"><div class="num" id="k-lin">16</div><small>鄰・查你的鄰長是誰 ›</small></a>
+  <div class="card"><div class="num" id="k-h">–</div><small>戶</small></div>
+  <div class="card"><div class="num" id="k-p">–</div><small>人</small></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap g2">
+ <div class="card"><div class="sh" style="margin-bottom:10px"><h2 style="font-size:24px;margin:0">里長今天去哪裡做事？</h2><a class="more" href="#work">巡里與里務動態 ›</a></div><div id="h-work"></div></div>
+ <div class="card"><div class="sh" style="margin-bottom:0"><h2 style="font-size:24px;margin:0">最新公告</h2><a class="more" href="#board">查看全部 ›</a></div><div id="h-posts"></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sh"><div><h2>近期改善成果</h2><p class="sub">里辦公處公開的處理案件，不含通報人資料。</p></div><a class="more" href="#lookup">公開案件 ›</a></div>
+ <div class="recent" id="h-recent"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sh"><div><h2>社區活動</h2></div><a class="more" href="#events">全部活動 ›</a></div>
+ <div class="g2" id="h-events"></div>
+</div></section>
+</div>
+
+<!-- ===== 我要通報 ===== -->
+<section class="band page" data-p="report"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>我要通報</span></div>
+ <h2>我要通報問題</h2>
+ <p class="sub">填寫後直接送到里辦公處並產生案件編號，可用編號查詢處理進度。緊急事故請撥 110 或 119，本網站不提供緊急救援。</p>
+ <div class="two">
+  <form id="rf" class="card" novalidate>
+   <div class="row">
+    <label>問題類別 <span class="req">*</span><select id="f-cat" required><option value="">請選擇</option></select></label>
+    <label>發生地點 <span class="req">*</span><input id="f-loc" required maxlength="120" placeholder="例：民富九街與民有十一街口" list="roadlist"></label>
+   </div>
+   <datalist id="roadlist"></datalist>
+   <label>問題說明 <span class="req">*</span><textarea id="f-desc" required maxlength="2000" placeholder="請描述狀況，例如：路燈晚上閃爍已三天"></textarea></label>
+   <label>現場照片（選填）<input id="f-photo" type="file" accept="image/*"></label>
+   <div class="file" id="f-prev"></div>
+   <div class="row">
+    <label>聯絡人<input id="f-name" maxlength="40" placeholder="可匿名"></label>
+    <label>聯絡電話<input id="f-tel" maxlength="30" inputmode="tel" placeholder="方便回覆進度"></label>
+   </div>
+   <p class="note" style="margin:0">聯絡資料與照片只有里辦公處看得到，不會公開。詳見<a href="#privacy">隱私權與個資告知</a>。</p>
+   <button class="btn pri" type="submit" id="f-btn">送出通報</button>
+   <p id="ferr" class="note" style="color:var(--hot);margin:0" aria-live="polite"></p>
+  </form>
+  <div>
+   <div id="res" class="result" aria-live="polite">
+    <div>已送出！案件編號</div><div class="cid num" id="r-id"></div>
+    <p style="margin:8px 0 12px;color:var(--mute);font-size:15px">請記下編號，里辦公處會盡快處理。這台裝置也會自動記住，可到「案件查詢」看進度。</p>
+    <div class="btns"><a class="btn pri" id="r-go" href="#lookup">查看進度</a><button class="btn" id="r-copy" type="button">複製編號</button></div>
+    <p id="r-msg" class="note"></p>
+   </div>
+   <div class="card" style="margin-top:14px">
+    <h3>處理流程</h3>
+    <div class="steps">
+     <div class="step"><span class="pill p0">1</span><div><b>受理</b><span>收到通報，建立案件</span></div><span class="num pc">10%</span></div>
+     <div class="step"><span class="pill p1">2</span><div><b>現場會勘</b><span>里長到場了解、拍照紀錄</span></div><span class="num pc">40%</span></div>
+     <div class="step"><span class="pill p1">3</span><div><b>反映追蹤</b><span>向公所、市府權責單位反映</span></div><span class="num pc">70%</span></div>
+     <div class="step"><span class="pill p2">4</span><div><b>改善結案</b><span>回報結果給通報人</span></div><span class="num pc">100%</span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div></section>
+
+<!-- ===== 案件查詢與成果 ===== -->
+<section class="band page" data-p="lookup"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>案件查詢與服務成果</span></div>
+ <h2>案件查詢與服務成果</h2>
+ <p class="sub">輸入案件編號查詢處理進度與里辦公處的回覆，也可以瀏覽公開的處理成果。</p>
+ <div class="card" style="margin-bottom:16px">
+  <form id="lf" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
+   <label>案件編號<input id="l-id" placeholder="例：DY-261127-001" autocapitalize="characters"></label>
+   <button class="btn pri" type="submit">查詢</button>
+  </form>
+  <div id="l-out" aria-live="polite"></div>
+  <div id="mine"></div>
+ </div>
+ <div class="card res" id="l-res" style="margin-bottom:16px"></div>
+ <div class="card">
+  <h3>公開案件</h3>
+  <div class="filt" id="pc-f" role="group" aria-label="篩選路段" style="margin-top:10px"></div>
+  <div id="pubc"></div>
+ </div>
+</div></section>
+
+<!-- ===== 最新公告 ===== -->
+<section class="band page" data-p="board"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>最新公告</span></div>
+ <h2>大業里公佈欄</h2>
+ <p class="sub">里內公告、停水停電、活動通知與服務資訊，依日期排列。</p>
+ <div class="filt" id="bfilt" role="group" aria-label="公告分類"></div>
+ <div class="card board" id="boardl"></div>
+</div></section>
+
+<!-- ===== 社區活動 ===== -->
+<section class="band page" data-p="events"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>社區活動</span></div>
+ <h2>社區活動</h2>
+ <p class="sub">課程、講座、節慶與親子活動，歡迎里民一起參加。</p>
+ <div class="g2" id="evl"></div>
+</div></section>
+
+<!-- ===== 里長動態 ===== -->
+<section class="band page" data-p="work"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>里長工作動態</span></div>
+ <h2>里長今天去哪裡做事？</h2>
+ <p class="sub">巡里、會勘與里務動態。只公布大致區域，不公開個人資料或即時位置。</p>
+ <div class="card"><ul class="tl" id="workl"></ul></div>
+</div></section>
+
+<!-- ===== 大業好家在 ===== -->
+<section class="band page" data-p="roads"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>大業好家在</span></div>
+ <h2>大業好家在</h2>
+ <p class="sub">大業里範圍內的路段與巷弄。選擇你住的路段，或輸入地址，看看最近有哪些通報、改善到哪裡。</p>
+ <div class="lsearch"><label for="r-q" class="sr">輸入地址找路段</label><input id="r-q" type="search" placeholder="輸入地址，例：民有11街88號、春日路632巷"><span id="r-cnt" class="note" style="margin:0" aria-live="polite"></span></div>
+ <div class="g3" id="roadl"></div>
+ <div class="card" id="roadd" style="margin-top:16px" hidden></div>
+</div></section>
+
+<!-- ===== 各鄰鄰長 ===== -->
+<section class="band page" data-p="lin"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>各鄰鄰長</span></div>
+ <h2>各鄰鄰長</h2>
+ <p class="sub">大業里共 16 鄰。輸入你住的街道、巷弄或門牌，就能找到所屬的鄰和鄰長。</p>
+ <div class="lsearch"><label for="l-q" class="sr">搜尋街道或鄰別</label><input id="l-q" type="search" placeholder="例：民有十一街、春日路632巷、第 5 鄰"><span id="l-cnt" class="note" style="margin:0;white-space:nowrap" aria-live="polite"></span></div>
+ <div class="lins" id="lins"></div>
+</div></section>
+
+<!-- ===== 活動照片 ===== -->
+<section class="band page" data-p="photos"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>里內活動照片</span></div>
+ <div class="gh"><div><h2>里內活動照片</h2><p class="sub" style="margin-bottom:0">記錄大業里的大小活動與鄰里的好時光。</p></div>
+  <div class="gnav"><button class="btn" id="gprev" type="button" aria-label="上一張">‹</button><button class="btn" id="gnext" type="button" aria-label="下一張">›</button></div></div>
+ <div class="gal" id="gal" tabindex="0" aria-label="活動照片，可用左右鍵瀏覽"></div>
+</div></section>
+
+<!-- ===== 聯絡 ===== -->
+<section class="band page" data-p="contact"><div class="wrap">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>聯絡里辦公處</span></div>
+ <h2 id="c-h">聯絡大業里辦公處</h2>
+ <p class="sub">歡迎來坐坐、泡杯茶，有任何大小事都可以聊。</p>
+ <div class="mapc" id="c-map" style="margin-bottom:18px"></div>
+ <div class="contact" id="contactc"></div>
+</div></section>
+
+<!-- ===== 隱私權 ===== -->
+<section class="band page" data-p="privacy"><div class="wrap prose">
+ <div class="crumb"><a href="#home">首頁</a><span>›</span><span>隱私權與個資告知</span></div>
+ <h2>隱私權與個人資料告知</h2>
+ <p>依個人資料保護法，說明本網站如何蒐集與使用你的資料。</p>
+ <h3>蒐集哪些資料</h3><p>通報時填寫的聯絡人、聯絡電話、問題地點、說明與現場照片。聯絡人與電話可不填。</p>
+ <h3>用在哪裡</h3><p>僅用於處理你通報的案件：聯繫你了解狀況、向權責單位反映、回報處理結果。不會用於其他用途，也不會提供給與案件無關的人。</p>
+ <h3>哪些內容會公開</h3><p>里辦公處可能把案件公開在「公開案件」，只顯示案件編號、類別、地點、處理狀態與進度。你的姓名、電話與照片一律不公開。</p>
+ <h3>保存與刪除</h3><p>資料保存至案件處理完畢後一段合理期間。若想查詢、更正或刪除你的資料，請來電或來信里辦公處。</p>
+ <h3>這台裝置</h3><p>網站會在你的瀏覽器記住你送出過的案件編號，方便查詢進度，不含其他個人資料。</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <b class="o-name" style="color:var(--ink)">大業里辦公處</b>
+ <div><span class="o-addr">桃園市桃園區民有11街102號</span> ・ 電話 <a class="o-tel" href="tel:0900056380">0900-056-380</a></div>
+ <div class="fl"><a href="#lookup">公開案件與成果</a><a href="#lookup">案件進度查詢</a><a href="#work">里長工作動態</a><a href="#privacy">隱私權與個資告知</a><a href="/admin">工作人員登入</a></div>
+ <div>本網站為線上通報與資訊查詢平台，非緊急救援管道。緊急狀況請撥 110 或 119。</div>
+</div></footer>
+
+<nav class="bb" aria-label="快捷選單">
+ <a href="#home"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l8-7 8 7v9H3z"/></svg>首頁</a>
+ <a href="#board"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="16" height="15" rx="2"/><path d="M7 9h8M7 13h8"/></svg>公告活動</a>
+ <a href="#report" class="mid"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4v14M4 11h14"/></svg>我要通報</a>
+ <a href="#lookup"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>查進度</a>
+ <a href="#roads"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3 4 19M15 3l3 16M11 5v3M11 11v3M11 17v2"/></svg>好家在</a>
+</nav>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const telHref=t=>'tel:'+String(t||'').replace(/[^0-9+]/g,'');
+const gmap=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a||'');
+const fmt=(iso,short)=>{try{return new Date(iso).toLocaleString('zh-TW',short?{timeZone:'Asia/Taipei',month:'numeric',day:'numeric'}:{timeZone:'Asia/Taipei',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return iso}};
+const today=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+const W='日一二三四五六';
+const rmm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 示範資料：沒有連上伺服器時使用（例如在預覽網頁裡） ---------- */
+const STATUS=[['已受理',10],['現場會勘',40],['反映追蹤',70],['已結案',100]];
+const ROADS=[['民有十一街','里辦公處所在'],['民有十二街',''],['民富九街',''],['民富十一街',''],['大業路一段','部分路段，黃昏市場一帶'],['經國路','部分路段，JC PARK 一帶'],['寶山街','部分路段'],['春日路610巷',''],['春日路632巷',''],['春日路685巷',''],['福元街248巷','']];
+const canon=t=>String(t||'').replace(/\s+/g,'').replace(/臺/g,'台').replace(/([一二三四五六七八九])?十([一二三四五六七八九])?/g,(m,a,b)=>String((a?'一二三四五六七八九'.indexOf(a)+1:1)*10+(b?'一二三四五六七八九'.indexOf(b)+1:0))).replace(/([一二三四五六七八九])(?=[段街巷弄])/g,m=>String('一二三四五六七八九'.indexOf(m)+1));
+const DEMO_CASES=[];
+const DEMO={demo:true,status:STATUS,
+ cats:['路燈故障','道路坑洞','交通號誌與安全','環境清潔','噪音與違停','公園與公共設施','長輩或弱勢關懷','其他'],
+ postCats:['里務','里長動態','活動','安全','停水停電','其他'],
+ contact:{office:'大業里辦公處',leader:'李訓賓',leaderTitle:'大業里里長',addr:'桃園市桃園區民有11街102號',addrNote:'可用 Google 地圖導航前往',phone:'0900-056-380',email:'stansllee@gmail.com'},
+ stats:{people:6200,households:2800,area:20},
+ posts:[],
+ lins:Array.from({length:16},(_,i)=>({n:i+1,leader:'',tel:'',area:''})),
+ photos:[],publicCases:[]};
+DEMO.cases={total:DEMO_CASES.length,open:DEMO_CASES.filter(c=>c.status<3).length,closed:DEMO_CASES.filter(c=>c.status===3).length};
+DEMO.roads=ROADS.map(r=>({k:r[0],n:r[0],note:r[1],total:0,done:0}));
+
+let S=DEMO,DEMO_MODE=false;
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'連線失敗，請稍後再試'),{status:r.status});return j};
+const pill=s=>['p0','p1','p1','p2'][s]||'p0';
+const bar=p=>`<div class="bar"><i><b style="width:${+p}%"></b></i><span class="num">${+p}%</span></div>`;
+const dateBox=d=>{const [y,mo,da]=String(d).split('-');const wd=W[new Date(+y,mo-1,+da).getDay()]??'';return `<time class="date" datetime="${esc(d)}"><div class="m">${esc(y)}年${+mo}月</div><div class="d num">${+da}</div><div class="m">星期${wd}</div></time>`};
+const postHTML=p=>`<article class="post${p.pin?' pin':''}">${dateBox(p.d)}<div><h3>${p.pin?'<span class="chip hot">置頂</span>':''}<span class="chip">${esc(p.cat)}</span>${esc(p.t)}</h3>${p.b?`<p>${esc(p.b)}</p>`:''}${p.m?`<div class="meta">${esc(p.m)}</div>`:''}</div></article>`;
+
+/* ---------- 首頁與各區塊 ---------- */
+const roadCard=r=>`<a class="card road" href="#roads" data-road="${esc(r.k)}"><b>${esc(r.n)}</b><span class="rn">${esc(r.note||'')}</span><div class="rs"><div><span class="num">${+r.total}</span>通報</div><div><span class="num ok">${+r.done}</span>已改善</div></div></a>`;
+const resHTML=()=>{const c=S.cases,rate=c.total?Math.round(c.closed/c.total*1000)/10:0,mx=Math.max(c.total,1);
+ return `<div><div class="big num">${c.total}<small>件</small></div><div style="color:var(--mute)">累計受理案件</div><div class="big num" style="margin-top:14px;color:var(--ok)">${rate}<small>%</small></div><div style="color:var(--mute)">改善及結案率</div></div>
+ <div class="stack3">${[['改善及結案',c.closed,'var(--ok)'],['受理及處理中',c.open,'var(--c)']].map(x=>`<div class="brow"><span>${x[0]}</span><i><b style="width:${x[1]/mx*100}%;background:${x[2]}"></b></i><span class="num">${x[1]} 件</span></div>`).join('')}</div>`};
+const recentHTML=r=>`<div class="card"><div class="row" style="grid-template-columns:auto auto;justify-content:space-between;align-items:center"><span class="pill ${pill(r.status)}">${esc(r.statusName)}</span><span class="note" style="margin:0">${esc(fmt(r.updated,1))} 更新</span></div><b>${esc(r.cat)}</b><span class="loc">${esc(r.loc)}</span><div class="track"><b style="width:${+r.pct}%"></b></div><span class="num" style="color:var(--c)">${+r.pct}%</span></div>`;
+const evHTML=p=>{const past=p.d<today();return `<div class="card" style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px">${dateBox(p.d)}<div><h3>${esc(p.t)}</h3><span class="chip ${past?'off':'ok'}">${past?'已結束':'即將舉行'}</span>${p.m?`<div class="meta" style="margin-top:8px">${esc(p.m)}</div>`:''}${p.b?`<p style="color:var(--mute);margin:6px 0 0;font-size:15px">${esc(p.b)}</p>`:''}</div></div>`};
+const events=()=>{const t=today();const l=S.posts.filter(p=>p.cat==='活動');return[...l.filter(p=>p.d>=t).sort((a,b)=>a.d.localeCompare(b.d)),...l.filter(p=>p.d<t).sort((a,b)=>b.d.localeCompare(a.d))]};
+const works=()=>S.posts.filter(p=>p.cat==='里長動態').sort((a,b)=>b.d.localeCompare(a.d));
+const workLi=p=>`<li><time>${esc(p.d)}</time><h3 style="margin:2px 0 0;font-size:17px">${esc(p.t)}</h3>${p.m?`<div style="font-size:14px">${esc(p.m)}</div>`:''}${p.b?`<p>${esc(p.b)}</p>`:''}</li>`;
+
+const drawHome=()=>{
+ $('h-roads').innerHTML=[...S.roads].sort((a,b)=>b.total-a.total).slice(0,4).map(roadCard).join('');
+ $('h-res').innerHTML=resHTML();
+ $('k-lin').textContent=S.lins.length;$('k-h').textContent=(S.stats.households||0).toLocaleString();$('k-p').textContent=(S.stats.people||0).toLocaleString();
+ const w=works().slice(0,3);$('h-work').innerHTML=w.length?`<ul class="tl" style="margin-top:10px">${w.map(workLi).join('')}</ul>`:'<p class="empty">里務動態整理中。</p>';
+ const ps=S.posts.filter(p=>p.cat!=='里長動態').slice(0,3);$('h-posts').innerHTML=ps.length?ps.map(postHTML).join(''):'<p class="empty">目前沒有公告。</p>';
+ $('h-recent').innerHTML=S.publicCases.length?S.publicCases.slice(0,3).map(recentHTML).join(''):'<p class="empty">目前尚無公開案件。</p>';
+ const ev=events().slice(0,2);$('h-events').innerHTML=ev.length?ev.map(evHTML).join(''):'<p class="empty">近期沒有活動。</p>';
+};
+
+/* ---------- 公告、活動、動態 ---------- */
+let cur='全部';
+const drawBoard=()=>{const cats=['全部','置頂',...S.postCats];
+ $('bfilt').innerHTML=cats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join('');
+ const l=S.posts.filter(p=>cur==='全部'||(cur==='置頂'?p.pin:p.cat===cur));
+ $('boardl').innerHTML=l.length?l.map(postHTML).join(''):'<div class="empty" style="padding:18px 0">此分類目前沒有公告。</div>';
+ const ev=events();$('evl').innerHTML=ev.length?ev.map(evHTML).join(''):'<p class="empty">目前沒有活動，敬請期待。</p>';
+ const w=works();$('workl').innerHTML=w.length?w.map(workLi).join(''):'<li><p>里務動態整理中。</p></li>';
+};
+$('bfilt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.c;drawBoard()}});
+
+/* ---------- 大業好家在 ---------- */
+let selRoad='';
+const caseTable=l=>l.length?`<table class="stack"><thead><tr><th>案件編號</th><th>類別</th><th>地點</th><th>狀態</th><th>更新</th><th class="n">進度 %</th></tr></thead><tbody>${l.map(r=>`<tr><td data-l="案件編號" class="num" style="color:var(--c);white-space:nowrap">${esc(r.id)}</td><td data-l="類別">${esc(r.cat)}</td><td data-l="地點">${esc(r.loc)}</td><td data-l="狀態"><span class="pill ${pill(r.status)}">${esc(r.statusName)}</span></td><td data-l="更新" style="white-space:nowrap">${esc(fmt(r.updated))}</td><td data-l="進度" class="n">${bar(r.pct)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">這個路段目前沒有公開案件。</p>';
+const drawRoads=()=>{
+ const q=canon($('r-q').value);
+ const l=S.roads.filter(r=>!q||q.includes(canon(r.n))||canon(r.n).includes(q));
+ $('roadl').innerHTML=l.length?l.map(r=>roadCard(r).replace('class="card road"',`class="card road${r.k===selRoad?' sel':''}"`)).join(''):`<p class="empty">這個地址可能不在大業里範圍內，或還沒列入路段。可以直接<a href="#report">通報</a>，或來電 ${esc(S.contact.phone)} 詢問。</p>`;
+ $('r-cnt').textContent=q?`找到 ${l.length} 個路段`:`共 ${S.roads.length} 個路段`;
+ const r=S.roads.find(x=>x.k===selRoad),d=$('roadd');
+ if(!r){d.hidden=true;return}
+ d.hidden=false;d.innerHTML=`<h3>${esc(r.n)}</h3><p class="note" style="margin:0">共 ${+r.total} 件通報，已改善 ${+r.done} 件。下方為公開案件。</p>${caseTable(S.publicCases.filter(c=>c.road===r.k))}<div class="btns" style="margin-top:14px"><a class="btn pri" href="#report" data-loc="${esc(r.n)}">通報這條路的問題</a></div>`;
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-road]');if(a){selRoad=a.dataset.road;drawRoads();if(location.hash==='#roads')setTimeout(()=>$('roadd').scrollIntoView({block:'start',behavior:rmm()?'auto':'smooth'}),30)}
+ const b=e.target.closest('[data-loc]');if(b){$('f-loc').value=b.dataset.loc}});
+
+/* ---------- 各鄰 ---------- */
+const drawLin=()=>{const q=$('l-q').value.trim().replace(/\s+/g,'');const qn=(q.match(/^第?(\d{1,2})鄰?$/)||[])[1];
+ const l=S.lins.filter(x=>!q||(qn?x.n===+qn:(x.area+x.leader).replace(/\s+/g,'').includes(q)));
+ $('lins').innerHTML=l.length?l.map(x=>`<div class="card lin${q?' hit':''}"><div class="no"><div><b class="num">${+x.n}</b><small>鄰</small></div></div><div><h3>${x.leader?esc(x.leader):'<span class="tbd">鄰長待公告</span>'}</h3><div class="t num">${x.tel?`<a href="${esc(telHref(x.tel))}">${esc(x.tel)}</a>`:'<span class="tbd">電話待補</span>'}</div><p class="r">${x.area?esc(x.area):'範圍待補'}</p></div></div>`).join(''):`<div class="empty">找不到符合的鄰，請來電 ${esc(S.contact.phone)} 詢問。</div>`;
+ $('l-cnt').textContent=q?`找到 ${l.length} 鄰`:`共 ${S.lins.length} 鄰`};
+$('l-q').addEventListener('input',drawLin);
+$('r-q').addEventListener('input',()=>{const q=canon($('r-q').value);const l=S.roads.filter(r=>q&&(q.includes(canon(r.n))||canon(r.n).includes(q)));selRoad=l.length===1?l[0].k:(q?'':selRoad);drawRoads()});
+
+/* ---------- 照片 ---------- */
+const gal=$('gal');
+const drawGal=()=>{gal.innerHTML=S.photos.length?S.photos.map(p=>`<figure class="ph"><div class="img"><img src="/photos/${+p.id}" alt="${esc(p.t)}" loading="lazy"></div><figcaption><b>${esc(p.t)}</b><span>${esc(p.d||'')}</span></figcaption></figure>`).join(''):'<div class="empty">目前還沒有活動照片，敬請期待。</div>'};
+const step=dir=>{const f=gal.querySelector('.ph');if(f)gal.scrollBy({left:dir*(f.offsetWidth+14),behavior:rmm()?'auto':'smooth'})};
+$('gprev').addEventListener('click',()=>step(-1));$('gnext').addEventListener('click',()=>step(1));
+gal.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='ArrowRight'){e.preventDefault();step(1)}});
+
+/* ---------- 聯絡資訊 ---------- */
+const drawContact=()=>{const c=S.contact;
+ document.querySelectorAll('.o-name').forEach(x=>x.textContent=c.office);document.querySelectorAll('.o-addr').forEach(x=>x.textContent=c.addr);
+ document.querySelectorAll('.o-tel').forEach(x=>{x.textContent=c.phone;x.href=telHref(c.phone)});
+ document.querySelectorAll('.gmap').forEach(x=>x.href=gmap(c.addr));
+ $('t-tel').textContent=c.phone;$('t-tel').href=telHref(c.phone);$('t-addr').textContent=c.addr;
+ $('contactc').innerHTML=`<div class="card"><small style="color:var(--mute)">聯絡人</small><div class="v">${esc(c.leader)}</div><p class="note">${esc(c.leaderTitle)}</p></div>
+ <div class="card"><small style="color:var(--mute)">里辦公處地址</small><div class="v">${esc(c.addr)}</div><p class="note">${esc(c.addrNote)}</p></div>
+ <div class="card"><small style="color:var(--mute)">服務電話</small><div class="v num" style="font-size:24px">${esc(c.phone)}</div><p class="note"><a href="${esc(telHref(c.phone))}">點此撥打</a></p></div>
+ <div class="card"><small style="color:var(--mute)">電子郵件</small><div class="v">${esc(c.email)}</div><p class="note"><a href="mailto:${esc(c.email)}">寫信給里長</a></p></div>`;
+ $('c-h').textContent='聯絡'+c.office;
+ const m=document.querySelector('.hero .mapc');$('c-map').innerHTML=m.innerHTML;
+};
+
+/* ---------- 案件查詢與成果 ---------- */
+let pcRoad='';
+const drawCasesPage=()=>{$('l-res').innerHTML=resHTML();
+ const rs=S.roads.filter(r=>S.publicCases.some(c=>c.road===r.k));
+ $('pc-f').innerHTML=[['','全部'],...rs.map(r=>[r.k,r.n])].map(x=>`<button type="button" data-k="${esc(x[0])}" aria-pressed="${x[0]===pcRoad}">${esc(x[1])}</button>`).join('');
+ $('pubc').innerHTML=caseTable(S.publicCases.filter(c=>!pcRoad||c.road===pcRoad))};
+$('pc-f').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pcRoad=b.dataset.k;drawCasesPage()}});
+
+const KEY='daye-my-cases',LKEY='daye-demo-cases';
+const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const addId=id=>save(KEY,[id,...store(KEY,'[]').filter(x=>x!==id)].slice(0,20));
+const getCase=async id=>{
+ if(!DEMO_MODE)return api('/api/reports/'+encodeURIComponent(id));
+ const l=[...store(LKEY,'[]'),...DEMO_CASES];const r=l.find(c=>c.id===id);if(!r)throw new Error('查無此案件編號。');
+ return{...r,statusName:STATUS[r.status][0],updates:r.updates||[{status:0,pct:10,note:'收到通報，已建立案件。',created:r.created},...(r.status?[{status:r.status,pct:r.pct,note:'',created:r.updated}]:[])]}};
+const drawMine=async()=>{const ids=store(KEY,'[]');if(!ids.length){$('mine').innerHTML='';return}
+ const rows=(await Promise.all(ids.map(id=>getCase(id).catch(()=>null)))).filter(Boolean);
+ $('mine').innerHTML=rows.length?`<h3 style="margin-top:20px">我在這台裝置送出的通報</h3>${caseTable(rows)}`:''};
+const showCase=r=>{$('l-out').innerHTML=`<div class="found"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end"><div><b class="num" style="color:var(--c)">${esc(r.id)}</b><div>${esc(r.cat)}｜${esc(r.loc)}</div></div><div class="bigp num">${+r.pct}%</div></div><div class="track"><b style="width:${+r.pct}%"></b></div><div class="note" style="margin:0">目前狀態：${esc(r.statusName)}</div>
+ <ul class="tl" style="margin-top:8px">${r.updates.slice().reverse().map(u=>`<li><time>${esc(fmt(u.created))}</time><div><b style="color:var(--c)">${esc((S.status[u.status]||[''])[0])} ${+u.pct}%</b>${u.note?'　'+esc(u.note):''}</div></li>`).join('')}</ul></div>`};
+$('lf').addEventListener('submit',async e=>{e.preventDefault();const q=$('l-id').value.trim().toUpperCase();
+ if(!q){$('l-out').innerHTML='<p class="note">請輸入案件編號。</p>';return}
+ try{showCase(await getCase(q))}catch(err){$('l-out').innerHTML=`<p class="note">${esc(err.message)}如有疑問請來電 ${esc(S.contact.phone)}。</p>`}});
+
+/* ---------- 通報表單 ---------- */
+const shrink=(file,max=1600)=>new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();
+ im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};
+ im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('無法讀取這張照片'))};im.src=u});
+let photo='';
+$('f-photo').addEventListener('change',async e=>{const f=e.target.files[0];photo='';$('f-prev').innerHTML='';if(!f)return;
+ try{photo=await shrink(f);$('f-prev').innerHTML=`<img src="${photo}" alt="照片預覽"><button type="button" class="btn" id="f-rm">移除照片</button>`}catch(err){$('ferr').textContent=err.message}});
+$('f-prev').addEventListener('click',e=>{if(e.target.id==='f-rm'){photo='';$('f-photo').value='';$('f-prev').innerHTML=''}});
+$('rf').addEventListener('submit',async e=>{e.preventDefault();
+ const v=id=>$(id).value.trim();const b={cat:v('f-cat'),loc:v('f-loc'),desc:v('f-desc'),name:v('f-name'),tel:v('f-tel'),photo};
+ if(!b.cat||!b.loc||!b.desc){$('ferr').textContent='請填寫類別、地點與問題說明。';return}
+ $('ferr').textContent='';$('f-btn').disabled=true;$('f-btn').textContent='送出中…';
+ try{let id;
+  if(DEMO_MODE){const l=store(LKEY,'[]');const t=new Date().toISOString();id=`DY-${today().slice(2).replace(/-/g,'')}-${String(900+l.length+1)}`;l.unshift({id,cat:b.cat,loc:b.loc,status:0,pct:10,created:t,updated:t});save(LKEY,l)}
+  else id=(await api('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).id;
+  addId(id);$('r-id').textContent=id;$('r-msg').textContent=DEMO_MODE?'預覽模式：這筆通報只存在這台裝置，不會送到里辦公處。':'';$('res').classList.add('on');$('res').scrollIntoView({block:'nearest'});
+  e.target.reset();photo='';$('f-prev').innerHTML='';if(!DEMO_MODE)load();
+ }catch(err){$('ferr').textContent=err.message}
+ finally{$('f-btn').disabled=false;$('f-btn').textContent='送出通報'}});
+$('r-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('r-id').textContent);$('r-msg').textContent='已複製案件編號。'}catch(e){$('r-msg').textContent='無法自動複製，請手動記下編號。'}});
+$('r-go').addEventListener('click',()=>{$('l-id').value=$('r-id').textContent;setTimeout(()=>$('lf').requestSubmit(),60)});
+
+/* ---------- 讀取資料 ---------- */
+const drawAll=()=>{
+ $('f-cat').innerHTML='<option value="">請選擇</option>'+S.cats.map(c=>`<option>${esc(c)}</option>`).join('');
+ $('roadlist').innerHTML=S.roads.map(r=>`<option value="${esc(r.n)}">`).join('');
+ drawContact();drawHome();drawBoard();drawRoads();drawLin();drawGal();drawCasesPage();drawMine();
+ $('demo').hidden=!DEMO_MODE};
+async function load(){
+ try{S=await api('/api/site');DEMO_MODE=false}catch(e){S=DEMO;DEMO_MODE=true}
+ if(!S.roads)S.roads=DEMO.roads.map(r=>({...r,total:0,done:0}));
+ drawAll()}
+load();
+
+/* ---------- 分頁 ---------- */
+const pages=[...document.querySelectorAll('.page')],ids=pages.map(p=>p.dataset.p);
+const go=()=>{const h=location.hash.slice(1);const c=ids.includes(h)?h:'home';
+ pages.forEach(p=>p.classList.toggle('on',p.dataset.p===c));
+ document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+c)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.title=(c==='home'?'':(document.querySelector('.page.on .crumb span:last-child')?.textContent+'｜'))+'大業里便民服務網';
+ window.scrollTo(0,0);if(c==='lookup')drawMine()};
+addEventListener('hashchange',go);go();
+const mb=$('mbtn'),nv=$('nav');
+mb.addEventListener('click',()=>{const o=nv.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
+nv.addEventListener('click',e=>{if(e.target.tagName==='A'){nv.classList.remove('open');mb.setAttribute('aria-expanded','false')}});
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
