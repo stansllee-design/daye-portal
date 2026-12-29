@@ -46,6 +46,15 @@
 5. **開網址**：Settings → Networking → Generate Domain，就會得到一個網址。之後要用自己的網域（例如 daye.tw）也是在這裡設定。
 6. 打開「網址/admin」，帳號填 admin，密碼填剛剛設的 ADMIN_PASSWORD。
 
+## 新通報通知信（選填）
+里民送出通報時，自動把內容和現場照片寄到里長信箱。Railway 免費方案不能用一般 SMTP 寄信，所以透過免費的 Resend（每天 100 封、每月 3,000 封）寄送。
+1. 用要收信的信箱（例如 stansllee1126@gmail.com）註冊 resend.com
+2. 在 Resend 的 API Keys 建立一組金鑰
+3. 在 Railway 的 Variables 新增 `RESEND_API_KEY`，貼上金鑰
+4. 到後台「基本資料」最下面按「寄一封測試信」確認收得到
+
+收件信箱就是後台「基本資料」裡的電子郵件；也可以在 Railway 另外設定 `NOTIFY_EMAIL` 指定。Resend 在沒有自己網域時，只能寄到註冊 Resend 的那個信箱。
+
 ## 更新網站
 
 在 GitHub 上修改或重新上傳檔案，Railway 會自動重新部署，資料（存在 `/data`）不會受影響。

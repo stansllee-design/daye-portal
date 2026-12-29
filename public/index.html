@@ -10,6 +10,7 @@
 <meta property="og:locale" content="zh_TW">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <meta name="theme-color" content="#050d16">
 <meta name="mobile-web-app-capable" content="yes">
@@ -202,6 +203,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  .topbar .tr{display:none}.logo small{display:none}
  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute)}.stack .bar{justify-content:flex-start}
  .brow{grid-template-columns:6.5em minmax(0,1fr) 3.4em}}
+.lgt{display:inline-grid;place-items:center;flex:none;background:#fff;border-radius:11px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
 </style>
 </head>
 <body>
@@ -209,7 +211,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 <div id="demo" class="demo" hidden>預覽版：這個頁面尚未連接里辦公處後台，送出的通報只會存在這台裝置。</div>
 <div class="topbar"><span>服務電話：<a id="t-tel" href="tel:0900056380">0900-056-380</a></span><span class="tr" id="t-addr">桃園市桃園區民有11街102號</span></div>
 <header><div class="hd">
- <a class="logo" href="#home"><svg width="38" height="38" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#3fe0ff" stroke-width="2"/><path d="M9 23V11h6a5 5 0 0 1 0 10h-6M19 23l6-12" stroke="#3fe0ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="25" cy="11" r="2.4" fill="#ff8a3d"/></svg><span><b>大業里便民服務網</b><small>桃園市桃園區・<span class="o-name">大業里辦公處</span></small></span></a>
+ <a class="logo" href="#home"><span class="lgt" style="width:40px;height:40px"><svg viewBox="250 220 524 412" width="33" height="26" aria-hidden="true"><g fill="none" stroke="#2e7d32" stroke-linecap="round" stroke-linejoin="round"><path d="M283 610V490L511 312L740 490V610" stroke-width="44"/><path d="M511 330V590" stroke-width="28"/></g><g fill="#43a047" stroke="#2e7d32" stroke-width="10" stroke-linejoin="round"><path d="M508 494C430 503 384 432 400 360C474 344 524 412 508 494Z"/><path d="M516 456C506 382 558 326 628 320C641 396 590 452 516 456Z"/><path d="M511 240C530 272 532 306 511 332C490 306 492 272 511 240Z"/></g></svg></span><span><b>大業里便民服務網</b><small>桃園市桃園區・<span class="o-name">大業里辦公處</span></small></span></a>
  <button id="mbtn" aria-expanded="false" aria-controls="nav">選單</button>
  <nav id="nav">
   <a href="#home">首頁</a><a href="#report">我要通報</a><a href="#lookup">案件查詢</a><a href="#board">最新公告</a><a href="#events">社區活動</a><a href="#roads" class="x-rt">大業好家在</a><a href="#lin">各鄰鄰長</a><a href="#photos">活動照片</a><a href="#contact">聯絡里辦</a><a href="/admin" class="mob">里辦後台登入 ›</a>
@@ -509,7 +511,7 @@ const DEMO_SITE={heroTag:'線上通報 24 小時受理',heroTitle:'美好大業�
 const DEMO={demo:true,status:STATUS,site:DEMO_SITE,
  cats:['路燈故障','道路坑洞','交通號誌與安全','環境清潔','噪音與違停','公園與公共設施','長輩或弱勢關懷','其他'],
  postCats:['里務','里長動態','活動','安全','停水停電','其他'],
- contact:{office:'大業里辦公處',leader:'李訓賓',leaderTitle:'大業里里長',addr:'桃園市桃園區民有11街102號',addrNote:'可用 Google 地圖導航前往',phone:'0900-056-380',email:'stansllee@gmail.com'},
+ contact:{office:'大業里辦公處',leader:'李訓賓',leaderTitle:'大業里里長',addr:'桃園市桃園區民有11街102號',addrNote:'可用 Google 地圖導航前往',phone:'0900-056-380',email:'stansllee1126@gmail.com'},
  stats:{people:6200,households:2800,area:20},
  posts:[],
  lins:Array.from({length:16},(_,i)=>({n:i+1,leader:'',tel:'',area:''})),

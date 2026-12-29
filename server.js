@@ -1,6 +1,7 @@
 // 大業里便民服務網：網站 + 里辦後台
 // 只用 Node.js 內建功能（需要 Node 22.5 以上），資料存在 SQLite 檔案。
 // 環境變數：ADMIN_PASSWORD（里長主帳號 admin 的密碼，必填）、DATA_DIR（資料夾，Railway 請設 /data）、PORT
+//          RESEND_API_KEY（選填，有新通報時寄通知信）、NOTIFY_EMAIL（選填，收通知的信箱，沒填就用基本資料裡的電子郵件）
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -11,6 +12,8 @@ const { DatabaseSync } = require('node:sqlite');
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const NOTIFY_EMAIL = process.env.NOTIFY_EMAIL || '';
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'daye.db'));
 db.exec(`PRAGMA journal_mode=WAL;
@@ -42,7 +45,7 @@ const getSet = k => { const r = db.prepare('SELECT v FROM settings WHERE k=?').g
 const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
 if (!getSet('contact')) {
   putSet('contact', { office: '大業里辦公處', leader: '李訓賓', leaderTitle: '大業里里長', addr: '桃園市桃園區民有11街102號',
-    addrNote: '可用 Google 地圖導航前往', phone: '0900-056-380', email: 'stansllee@gmail.com', hours: '' });
+    addrNote: '可用 Google 地圖導航前往', phone: '0900-056-380', email: 'stansllee1126@gmail.com', hours: '' });
   putSet('stats', { people: 6200, households: 2800, area: 20 });
 }
 if (!db.prepare('SELECT COUNT(*) c FROM lins').get().c) for (let n = 1; n <= 16; n++) db.prepare('INSERT INTO lins(n) VALUES(?)').run(n);
@@ -171,6 +174,35 @@ function sessionOf(req) {
 const log = (s, action, detail = '') => db.prepare('INSERT INTO logs(at,who,action,detail) VALUES(?,?,?,?)').run(now(), s ? `${s.name}（${s.uname}）` : '系統', action, str(detail, 300));
 const checkPw = pw => { if (String(pw || '').length < 8) throw err(400, '密碼至少 8 個字。'); };
 
+// ---- 新通報通知信（透過 Resend 寄送；Railway 免費方案不能用一般 SMTP） ----
+const notifyTo = () => NOTIFY_EMAIL || (getSet('contact') || {}).email || '';
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function sendMail({ subject, html, attachments }) {
+  const to = notifyTo();
+  if (!RESEND_API_KEY) throw err(400, '尚未設定 RESEND_API_KEY。');
+  if (!to) throw err(400, '沒有收件信箱，請在基本資料填寫電子郵件。');
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: '大業里便民服務網 <onboarding@resend.dev>', to: [to], subject, html, attachments }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) { const t = await r.text().catch(() => ''); throw err(502, `寄信失敗（${r.status}）：${t.slice(0, 200)}`); }
+  return to;
+}
+function notifyReport(req, rep, img) {
+  if (!RESEND_API_KEY) return;
+  const base = `${secure(req) ? 'https' : 'http'}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+  const row = (k, v) => `<tr><td style="padding:6px 12px 6px 0;color:#667;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:6px 0">${h(v) || '—'}</td></tr>`;
+  const html = `<div style="font-family:'Noto Sans TC',Arial,sans-serif;font-size:15px;color:#1f2933;max-width:560px">
+<h2 style="margin:0 0 6px;color:#2e7d32">大業里有新的通報</h2><p style="margin:0 0 14px;color:#667">${h(new Date(rep.created).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }))}</p>
+<table style="border-collapse:collapse">${row('案件編號', rep.id)}${row('類別', rep.cat)}${row('地點', rep.loc)}${row('說明', rep.descr)}${row('通報人', rep.name)}${row('電話', rep.tel)}${row('現場照片', img ? '有，見附件' : '沒有')}</table>
+<p style="margin:18px 0"><a href="${h(base)}/admin#cases" style="background:#2e7d32;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;display:inline-block">到里辦後台處理</a></p>
+<p style="color:#99a;font-size:12px">這封信由大業里便民服務網自動寄出。信裡有里民的個人資料，請勿轉寄。</p></div>`;
+  sendMail({ subject: `【大業里新通報】${rep.id} ${rep.cat}｜${rep.loc}`, html,
+    attachments: img ? [{ filename: `${rep.id}.${img.mime === 'image/png' ? 'png' : img.mime === 'image/webp' ? 'webp' : 'jpg'}`, content: img.buf.toString('base64') }] : undefined })
+    .catch(e => { console.error('通知信', e.message); log(null, '通知信寄送失敗', `${rep.id}：${e.message}`); });
+}
+
 // ---- 案件 ----
 function newCaseId() {
   const ymd = new Date(Date.now() + 8 * 3600e3).toISOString().slice(2, 10).replace(/-/g, '');
@@ -245,6 +277,7 @@ async function handle(req, res) {
     db.prepare("INSERT INTO reports(id,cat,loc,descr,name,tel,photo,photo_mime,status,pct,public,created,updated,source) VALUES(?,?,?,?,?,?,?,?,0,?,0,?,?,'網站')")
       .run(id, cat, loc, descr, name, tel, img ? img.buf : null, img ? img.mime : null, p0, t, t);
     db.prepare("INSERT INTO report_updates(report_id,status,pct,note,created,who) VALUES(?,0,?,?,?,'')").run(id, p0, '收到通報，已建立案件。', t);
+    notifyReport(req, { id, cat, loc, descr, name, tel, created: t }, img);
     return send(res, 201, { id });
   }
   if (M === 'GET' && (m = /^\/api\/reports\/([A-Za-z0-9-]{4,20})$/.exec(p))) {
@@ -294,7 +327,11 @@ async function admin(req, res, p, M, url, s) {
   const owner = () => { if (s.role !== 'owner') throw err(403, '只有里長或管理員可以做這件事。'); };
   const chief = (msg = '只有里長可以設定或變更管理員。') => { if (s.uid) throw err(403, msg); };
 
-  if (p === '/api/admin/me') return send(res, 200, { uname: s.uname, name: s.name, role: s.role, roleName: roleName(s), master: !s.uid });
+  if (p === '/api/admin/me') return send(res, 200, { uname: s.uname, name: s.name, role: s.role, roleName: roleName(s), master: !s.uid, notify: { enabled: !!RESEND_API_KEY, to: notifyTo(), fixed: !!NOTIFY_EMAIL } });
+  if (M === 'POST' && p === '/api/admin/notify-test') {
+    const to = await sendMail({ subject: '【大業里便民服務網】測試通知信', html: `<div style="font-family:Arial,sans-serif;font-size:15px"><h2 style="color:#2e7d32">通知信設定成功</h2><p>以後里民送出通報時，就會寄到這個信箱。</p><p style="color:#99a;font-size:12px">由 ${h(s.name)} 在里辦後台寄出測試。</p></div>` });
+    return ok('寄送測試通知信', to);
+  }
   if (M === 'POST' && p === '/api/admin/logout') {
     db.prepare('DELETE FROM sessions WHERE sid=?').run(sidHash(cookies(req).sid));
     log(s, '登出');
