@@ -54,6 +54,13 @@
 
 資料都在 `/data/daye.db` 這一個檔案。可以在 Railway 的 Volume 頁面設定備份（Backups）。
 
+## 下載 App（安裝到手機）
+網站上有「下載大業里 App」頁面（網址最後加 `#app`），會依手機自動顯示安裝方式：
+- 安卓 Chrome：直接按「安裝 App」
+- iPhone Safari：照 4 個步驟「加入主畫面」
+- 從 LINE 打開：提示先用瀏覽器開啟
+頁面上有 QR Code，可以按「列印 QR Code 海報」貼在公佈欄。
+
 ## 在自己電腦試用
 
 ```

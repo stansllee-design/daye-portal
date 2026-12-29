@@ -1,16 +1,25 @@
 {
+  "id": "/",
   "name": "大業里便民服務網",
   "short_name": "大業里",
-  "description": "大業里線上通報、案件進度、公佈欄、各鄰鄰長與活動照片",
+  "description": "大業里線上通報、案件進度、最新公告、社區活動、各鄰鄰長與活動照片",
   "lang": "zh-Hant",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/?src=app",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#050d16",
   "theme_color": "#050d16",
+  "categories": ["government", "utilities", "news"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "我要通報", "short_name": "通報", "url": "/?src=app#report", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "案件查詢", "short_name": "查進度", "url": "/?src=app#lookup", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "最新公告", "short_name": "公告", "url": "/?src=app#board", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }
