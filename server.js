@@ -639,7 +639,8 @@ async function admin(req, res, p, M, url, s) {
   if (M === 'PUT' && p === '/api/admin/bot/gemini-key') {
     owner();
     const b = await readJson(req, 2e3), k = String(b.key || '').trim();
-    if (k && !/^AIza[0-9A-Za-z_-]{30,60}$/.test(k)) return fail(res, 400, '金鑰格式不對：Gemini 金鑰是 AIza 開頭的一長串英數字，請重新複製一次。');
+    // Google 從 2026 年起新建的金鑰是 AQ. 開頭（Auth key），舊的是 AIza 開頭，兩種都收
+    if (k && !/^(AIza[0-9A-Za-z_-]{30,60}|AQ\.[0-9A-Za-z._-]{20,500})$/.test(k)) return fail(res, 400, '金鑰格式不對：Gemini 金鑰是 AQ. 或 AIza 開頭的一長串英數字，請按 AI Studio 的複製按鈕重新複製一次。');
     bot.setGeminiKey(k);
     return ok(k ? '設定 Gemini 金鑰' : '移除 Gemini 金鑰', k ? `末四碼 ${k.slice(-4)}` : '');
   }
