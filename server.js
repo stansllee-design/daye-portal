@@ -2,7 +2,9 @@
 // 只用 Node.js 內建功能（需要 Node 22.5 以上），資料存在 SQLite 檔案。
 // 環境變數：ADMIN_PASSWORD（里長主帳號 admin 的密碼，必填）、DATA_DIR（資料夾，Railway 請設 /data）、PORT
 //          RESEND_API_KEY（選填，有新通報時寄通知信）、NOTIFY_EMAIL（選填，收通知的信箱，沒填就用基本資料裡的電子郵件）
-//          ANTHROPIC_API_KEY（選填，大業小幫手改用 Claude AI 回答）、ANTHROPIC_MODEL、BOT_DAILY_LIMIT（AI 每天最多回答幾次，預設 300）
+//          GEMINI_API_KEY（選填，大業小幫手改用 Google Gemini 回答）、GEMINI_MODEL
+//          ANTHROPIC_API_KEY（選填，改用 Claude 回答）、ANTHROPIC_MODEL；兩把都設時用 BOT_AI=gemini 或 claude 指定
+//          BOT_DAILY_LIMIT（AI 每天最多回答幾次，預設 300）
 //          ADMIN_2FA_OFF（緊急用：設為 1 時，里長主帳號登入暫時不用動態密碼，例如手機遺失時）
 'use strict';
 const http = require('node:http');
@@ -633,7 +635,7 @@ async function admin(req, res, p, M, url, s) {
   }
   // 網站內容（首頁文字、區塊開關、通報類別、處理階段、公告分類、隱私權、頁尾）
   // 大業小幫手設定
-  if (M === 'GET' && p === '/api/admin/bot') return send(res, 200, { bot: bot.getBot(), ai: bot.aiOn(), model: bot.model, daily: bot.daily, usage: bot.usageToday(), log: bot.log() });
+  if (M === 'GET' && p === '/api/admin/bot') return send(res, 200, { bot: bot.getBot(), ai: bot.aiOn(), provider: bot.provider, model: bot.model, daily: bot.daily, usage: bot.usageToday(), log: bot.log() });
   if (M === 'PUT' && p === '/api/admin/bot') {
     const b = await readJson(req, 2e5), d = bot.DEFAULT_BOT;
     const faq = (Array.isArray(b.faq) ? b.faq : []).slice(0, 80).map(f => ({ q: str(f.q, 100), k: str(f.k, 200), a: str(f.a, 1000) })).filter(f => f.q && f.a);

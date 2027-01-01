@@ -1,6 +1,7 @@
 // 大業小幫手：回答里民基本里務問題
 // 第一層（免費、一定有）：查案件進度、查鄰長、最新公告、後台設定的常見問答
-// 第二層（選用）：Railway 設了 ANTHROPIC_API_KEY 才會用 Claude AI 理解里民的問法；失敗時自動退回第一層
+// 第二層（選用）：Railway 設了 GEMINI_API_KEY（Google Gemini）或 ANTHROPIC_API_KEY（Claude）才會用 AI 理解里民的問法；
+//               兩把都設時用 BOT_AI 指定（gemini 或 claude，預設 gemini）。AI 失敗時自動退回第一層
 'use strict';
 
 const DEFAULT_FAQ = [
@@ -38,8 +39,11 @@ const fmtDate = iso => { try { return new Date(iso).toLocaleDateString('zh-TW', 
 
 module.exports = function makeBot({ db, getSet, putSet, getRoads, statusList, publicCase, roadOf }) {
   db.exec('CREATE TABLE IF NOT EXISTS chat_log(id INTEGER PRIMARY KEY, q TEXT, src TEXT, created TEXT)');
-  const KEY = process.env.ANTHROPIC_API_KEY || '';
-  const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
+  const GKEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '', CKEY = process.env.ANTHROPIC_API_KEY || '';
+  const PROVIDER = GKEY && CKEY ? (/^claude$/i.test(process.env.BOT_AI || '') ? 'claude' : 'gemini') : GKEY ? 'gemini' : CKEY ? 'claude' : '';
+  const KEY = PROVIDER === 'gemini' ? GKEY : CKEY;
+  const MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite') : (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5');
+  const PNAME = PROVIDER === 'gemini' ? 'Google Gemini' : 'Claude';
   const DAILY = Math.max(0, +process.env.BOT_DAILY_LIMIT || 300);
 
   const getBot = () => {
@@ -139,6 +143,7 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.pop();
     msgs.push({ role: 'user', content: q });
+    if (PROVIDER === 'gemini') return askGemini(system, msgs);
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', signal: AbortSignal.timeout(20000),
       headers: { 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -148,6 +153,24 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
     const j = await r.json();
     const text = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('').trim();
     if (!text) throw new Error('Claude API 沒有回覆內容');
+    return text;
+  }
+
+  // Google Gemini（generateContent）
+  async function askGemini(system, msgs) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+      method: 'POST', signal: AbortSignal.timeout(20000),
+      headers: { 'x-goog-api-key': KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.3 },
+      }),
+    });
+    if (!r.ok) throw new Error(`Gemini API ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = await r.json(), c = (j.candidates || [])[0];
+    const text = ((c && c.content && c.content.parts) || []).filter(x => x.text && !x.thought).map(x => x.text).join('').trim();
+    if (!text) throw new Error(`Gemini 沒有回覆內容（${(c && c.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || '不明原因'}）`);
     return text;
   }
 
@@ -171,7 +194,7 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
   }
 
   return {
-    getBot, DEFAULT_BOT, aiOn: () => !!KEY, model: MODEL, daily: DAILY,
+    getBot, DEFAULT_BOT, aiOn: () => !!KEY, model: MODEL, provider: PNAME, daily: DAILY,
     publicInfo: () => { const b = getBot(); return { enabled: !!b.enabled, name: b.name, greeting: b.greeting, chips: b.chips }; },
     answer,
     usageToday: () => { const u = getSet('bot_usage') || {}; return u.d === new Date().toISOString().slice(0, 10) ? u.n : 0; },

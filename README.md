@@ -66,7 +66,10 @@
 ## 大業小幫手（網站右下角的里務問答機器人）
 後台「大業小幫手」可以開關、改名稱、開場白、快速問題，以及新增常見問答。
 - 基本模式（免費，預設）：依常見問答回答；另外會自動查案件進度（里民輸入案件編號）、各鄰鄰長（例如「第 5 鄰鄰長」）、最新公告與活動。
-- AI 模式（選用、需付費）：到 console.anthropic.com 申請 Claude API 金鑰，在 Railway 的 Variables 新增 `ANTHROPIC_API_KEY`。AI 只會根據網站上的里辦資料回答。`BOT_DAILY_LIMIT` 可設定每天最多回答幾次（預設 300），超過或 AI 連不上時自動改回基本模式。
+- AI 模式（選用）：
+  - Google Gemini：到 aistudio.google.com 建立 API 金鑰，在 Railway 的 Variables 新增 `GEMINI_API_KEY`（預設模型 gemini-3.5-flash-lite，可用 `GEMINI_MODEL` 更換）。免費額度有每分鐘、每天的次數限制，而且免費版的內容 Google 可能用來改善產品。
+  - Claude：到 console.anthropic.com 申請金鑰，新增 `ANTHROPIC_API_KEY`。
+  - 兩把都設時，用 `BOT_AI` 填 `gemini` 或 `claude` 指定。AI 只會根據網站上的里辦資料回答。`BOT_DAILY_LIMIT` 可設定每天最多回答幾次（預設 300），超過或 AI 連不上時自動改回基本模式。
 - 後台會列出里民最近問的問題；「沒答到」的可以按「加入問答」補上答案。紀錄會遮掉電話與身分證字號，只保留最近 500 筆。
 
 ## 更新網站
