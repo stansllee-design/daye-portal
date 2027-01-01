@@ -152,7 +152,27 @@ textarea{min-height:110px;resize:vertical}
 .step b{display:block;font-size:15px}.step span{font-size:13px;color:var(--mute)}.step .pc{color:var(--c);font-size:18px}
 .pill{font-size:13px;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid}
 .p0{color:var(--hot);border-color:var(--hot)}.p1{color:var(--c);border-color:var(--c)}.p2{color:var(--ok);border-color:var(--ok)}
-.file{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.file img{max-height:90px;border-radius:10px;border:1px solid var(--line)}
+.file{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.file:empty{display:none}
+.fph{position:relative;width:96px;height:96px;flex:none}.fph img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.fph button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#0b1b2b;color:var(--ink);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.fph button:hover{background:var(--hot);color:#fff}
+.fcount{font-size:13px;color:var(--mute)}
+/* 公告多張圖片 */
+.pgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px;max-width:640px}
+.pgal.one{grid-template-columns:minmax(0,520px)}
+@media(max-width:640px){.pgal{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pgal.one{grid-template-columns:minmax(0,1fr)}}
+.pgal button{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#071320;cursor:zoom-in;aspect-ratio:1}
+.pgal.one button{aspect-ratio:auto}
+.pgal img{width:100%;height:100%;object-fit:cover;display:block}
+.pgal .more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,10,18,.62);color:#fff;font-size:22px;font-weight:700}
+/* 看大圖 */
+.lb{position:fixed;inset:0;z-index:200;background:rgba(2,7,13,.94);display:none;align-items:center;justify-content:center}
+.lb.on{display:flex}
+.lb img{max-width:92vw;max-height:82vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.lb .lbx,.lb .lbp,.lb .lbn{position:absolute;border:1px solid rgba(255,255,255,.25);background:rgba(10,25,40,.7);color:#fff;border-radius:50%;width:48px;height:48px;font-size:22px;cursor:pointer;display:grid;place-items:center}
+.lb .lbx{top:16px;right:16px}.lb .lbp{left:16px;top:50%;transform:translateY(-50%)}.lb .lbn{right:16px;top:50%;transform:translateY(-50%)}
+.lb [hidden]{display:none!important}
+.lb .lbc{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#cfe;font-size:14px}
 /* tables */
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
 th{text-align:left;color:var(--mute);font-weight:500;font-size:14px;padding:10px;border-bottom:1px solid var(--line)}
@@ -189,6 +209,34 @@ td{padding:12px 10px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align
 .demo{background:rgba(255,138,61,.12);border-bottom:1px solid rgba(255,138,61,.4);color:#ffc9a6;font-size:14px;text-align:center;padding:8px 16px}
 footer{border-top:1px solid var(--line);padding:28px max(5vw,16px) 100px;color:var(--mute);font-size:14px}
 footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+/* 大業小幫手 */
+.cb-fab{position:fixed;right:24px;bottom:24px;z-index:40;display:flex;align-items:center;gap:8px;padding:0 18px 0 14px;height:56px;border:0;border-radius:28px;background:linear-gradient(135deg,var(--c),var(--c2));color:#021019;font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 28px rgba(0,180,255,.35)}
+.cb-fab:hover{filter:brightness(1.08)}.cb-fab:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cb-fab[hidden]{display:none}
+.cb{position:fixed;right:24px;bottom:96px;z-index:41;width:min(400px,calc(100vw - 32px));height:min(620px,calc(100vh - 130px));display:flex;flex-direction:column;background:#071320;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
+.cb[hidden]{display:none}
+.cb header{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(0,200,255,.08),transparent)}
+.cb header b{display:block;font-size:16px}.cb header small{color:var(--mute);font-size:12px}
+.cb-av{width:36px;height:36px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none}
+.cb-x{margin-left:auto;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
+.cb-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.cb-m{max-width:86%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.6;word-break:break-word}
+.cb-m.b{align-self:flex-start;background:#0e2235;border:1px solid var(--line);border-top-left-radius:4px}
+.cb-m.u{align-self:flex-end;background:linear-gradient(135deg,var(--c),var(--c2));color:#021019;border-top-right-radius:4px}
+.cb-m a{color:var(--c);font-weight:700}.cb-m.u a{color:#021019}
+.cb-dots{display:inline-flex;gap:4px}.cb-dots i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:cbd 1s infinite}.cb-dots i:nth-child(2){animation-delay:.15s}.cb-dots i:nth-child(3){animation-delay:.3s}
+@keyframes cbd{50%{opacity:.25;transform:translateY(-3px)}}
+.cb-chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}.cb-chips:empty{display:none}
+.cb-chips button{flex:none;border:1px solid var(--line);background:#0b1b2b;color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+.cb-chips button:hover{border-color:var(--c);color:var(--c)}
+.cb form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.cb form input{flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid var(--line);background:#041019;color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
+.cb form button{width:46px;height:46px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--c),var(--c2));color:#021019;cursor:pointer;display:grid;place-items:center}
+.cb form button:disabled{opacity:.5}
+.cb-note{margin:0;padding:0 12px 10px;font-size:11px;color:var(--mute);text-align:center}
+@media(max-width:760px){.cb-fab{bottom:calc(84px + env(safe-area-inset-bottom));right:14px;height:52px;padding:0 14px 0 12px;font-size:15px}
+ .cb{right:0;left:0;bottom:0;top:auto;width:auto;height:calc(100dvh - 56px);border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+
 /* mobile bottom bar */
 .bb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(6,16,27,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr))}
 .bb a{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);text-decoration:none;padding:6px 0;min-height:52px;border-radius:12px}
@@ -375,7 +423,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
    </div>
    <datalist id="roadlist"></datalist>
    <label><span>問題說明 <span class="req">*</span></span><textarea id="f-desc" required maxlength="2000" placeholder="請描述狀況，例如：路燈晚上閃爍已三天"></textarea></label>
-   <label>現場照片（選填）<input id="f-photo" type="file" accept="image/*"></label>
+   <label>現場照片（選填，最多 5 張）<input id="f-photo" type="file" accept="image/*" multiple></label>
    <div class="file" id="f-prev"></div>
    <div class="row">
     <label><span>真實姓名 <span class="req">*</span></span><input id="f-name" maxlength="40" required autocomplete="name" placeholder="請填寫真實姓名"></label>
@@ -508,6 +556,15 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  <a href="#roads"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3 4 19M15 3l3 16M11 5v3M11 11v3M11 17v2"/></svg>好家在</a>
 </nav>
 
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="看大圖"><img id="lb-img" alt=""><button type="button" class="lbx" id="lb-x" aria-label="關閉">×</button><button type="button" class="lbp" id="lb-p" aria-label="上一張">‹</button><button type="button" class="lbn" id="lb-n" aria-label="下一張">›</button><div class="lbc" id="lb-c"></div></div>
+<button type="button" class="cb-fab" id="cb-fab" aria-controls="cb" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg><span id="cb-fabt">問小幫手</span></button>
+<section class="cb" id="cb" role="dialog" aria-labelledby="cb-name" hidden>
+ <header><span class="cb-av"><svg viewBox="250 220 524 412" width="25" height="20" aria-hidden="true"><g fill="none" stroke="#2e7d32" stroke-linecap="round" stroke-linejoin="round"><path d="M283 610V490L511 312L740 490V610" stroke-width="44"/><path d="M511 330V590" stroke-width="28"/></g><g fill="#43a047" stroke="#2e7d32" stroke-width="10" stroke-linejoin="round"><path d="M508 494C430 503 384 432 400 360C474 344 524 412 508 494Z"/><path d="M516 456C506 382 558 326 628 320C641 396 590 452 516 456Z"/><path d="M511 240C530 272 532 306 511 332C490 306 492 272 511 240Z"/></g></svg></span><div><b id="cb-name">大業小幫手</b><small>里務問題都可以問我</small></div><button type="button" class="cb-x" id="cb-x" aria-label="關閉小幫手">×</button></header>
+ <div class="cb-log" id="cb-log" aria-live="polite"></div>
+ <div class="cb-chips" id="cb-chips"></div>
+ <form id="cb-f"><label class="hp" for="cb-q">輸入問題</label><input id="cb-q" maxlength="300" placeholder="輸入你的問題…" autocomplete="off" enterkeyhint="send"><button type="submit" id="cb-send" aria-label="送出問題"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+ <p class="cb-note">回答僅供參考，正式資訊以里辦公處公告為準。緊急狀況請撥 110 或 119。</p>
+</section>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -544,7 +601,11 @@ const bar=p=>`<div class="bar"><i><b style="width:${+p}%"></b></i><span class="n
 const dateBox=d=>{const [y,mo,da]=String(d).split('-');const wd=W[new Date(+y,mo-1,+da).getDay()]??'';return `<time class="date" datetime="${esc(d)}"><div class="m">${esc(y)}年${+mo}月</div><div class="d num">${+da}</div><div class="m">星期${wd}</div></time>`};
 /* 作業當下的日期：發布日期，之後在別天修改過再加上更新日期 */
 const stamp=p=>{if(!p.created)return'';const c=fmt(p.created),u=p.updated?fmt(p.updated):c;return `<span class="stamp">發布 ${esc(c)}${u!==c?`・更新 ${esc(u)}`:''}</span>`};
-const postHTML=p=>`<article class="post${p.pin?' pin':''}">${dateBox(p.d)}<div><h3>${p.pin?'<span class="chip hot">置頂</span>':''}<span class="chip">${esc(p.cat)}</span>${esc(p.t)}</h3>${p.b?`<p>${esc(p.b)}</p>`:''}${p.m?`<div class="meta">${esc(p.m)}</div>`:''}${p.img?`<img class="pimg" src="/post-img/${+p.id}" alt="${esc(p.t)}" loading="lazy">`:''}${stamp(p)}</div></article>`;
+/* 公告圖片：一張就大圖，多張排成格子，最多先顯示 6 張，按下可以看大圖 */
+const pImgs=p=>(p.imgs||[]).map(i=>`/post-img/${+p.id}/${+i}`);
+const pgal=p=>{const l=pImgs(p);if(!l.length)return'';const show=l.slice(0,6);
+ return `<div class="pgal${l.length===1?' one':''}">${show.map((u,i)=>`<button type="button" data-lb="${+p.id}" data-i="${i}" aria-label="看大圖：${esc(p.t)} 第 ${i+1} 張"><img src="${u}" alt="${esc(p.t)} 第 ${i+1} 張" loading="lazy">${i===5&&l.length>6?`<span class="more">+${l.length-6}</span>`:''}</button>`).join('')}</div>`};
+const postHTML=p=>`<article class="post${p.pin?' pin':''}">${dateBox(p.d)}<div><h3>${p.pin?'<span class="chip hot">置頂</span>':''}<span class="chip">${esc(p.cat)}</span>${esc(p.t)}</h3>${p.b?`<p>${esc(p.b)}</p>`:''}${p.m?`<div class="meta">${esc(p.m)}</div>`:''}${pgal(p)}${stamp(p)}</div></article>`;
 
 /* ---------- 首頁與各區塊 ---------- */
 const roadCard=r=>`<a class="card road" href="#roads" data-road="${esc(r.k)}"><b>${esc(r.n)}</b><span class="rn">${esc(r.note||'')}</span><div class="rs"><div><span class="num">${+r.total}</span>通報</div><div><span class="num ok">${+r.done}</span>已改善</div></div></a>`;
@@ -660,10 +721,12 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();const q=$('l-id')
 const shrink=(file,max=1600)=>new Promise((ok,no)=>{const u=URL.createObjectURL(file);const im=new Image();
  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82))};
  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('無法讀取這張照片'))};im.src=u});
-let photo='';
-$('f-photo').addEventListener('change',async e=>{const f=e.target.files[0];photo='';$('f-prev').innerHTML='';if(!f)return;
- try{photo=await shrink(f);$('f-prev').innerHTML=`<img src="${photo}" alt="照片預覽"><button type="button" class="btn" id="f-rm">移除照片</button>`}catch(err){$('ferr').textContent=err.message}});
-$('f-prev').addEventListener('click',e=>{if(e.target.id==='f-rm'){photo='';$('f-photo').value='';$('f-prev').innerHTML=''}});
+const MAXP=5;let photos=[];
+const drawPrev=()=>{$('f-prev').innerHTML=photos.length?photos.map((u,i)=>`<div class="fph"><img src="${u}" alt="照片預覽 ${i+1}"><button type="button" data-rm="${i}" aria-label="移除第 ${i+1} 張照片">×</button></div>`).join('')+`<span class="fcount">已選 ${photos.length} / ${MAXP} 張</span>`:''};
+$('f-photo').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;$('ferr').textContent='';
+ const room=MAXP-photos.length;if(fs.length>room)$('ferr').textContent=`照片最多 ${MAXP} 張，多選的 ${fs.length-Math.max(room,0)} 張沒有加入。`;
+ for(const f of fs.slice(0,Math.max(room,0))){try{photos.push(await shrink(f))}catch(err){$('ferr').textContent=err.message}}drawPrev()});
+$('f-prev').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){photos.splice(+b.dataset.rm,1);drawPrev()}});
 /* ---------- 防機器人驗證：按下後由瀏覽器算一道小題目（約 1 秒），通過才能送出 ---------- */
 let HV=null;
 const hvSet=(st,t)=>{$('hv').dataset.st=st;$('hv-txt').textContent=t;$('hv-btn').setAttribute('aria-pressed',String(st==='ok'))};
@@ -682,7 +745,7 @@ $('hv-btn').addEventListener('click',async e=>{if(!e.isTrusted||HV||$('hv').data
   HV=h;hvSet('ok','已確認不是機器人');
  }catch(err){hvReset();$('ferr').textContent='驗證失敗：'+err.message}});
 $('rf').addEventListener('submit',async e=>{e.preventDefault();
- const v=id=>$(id).value.trim();const b={cat:v('f-cat'),loc:v('f-loc'),desc:v('f-desc'),name:v('f-name'),tel:v('f-tel'),photo,website:$('f-web').value,human:HV};
+ const v=id=>$(id).value.trim();const b={cat:v('f-cat'),loc:v('f-loc'),desc:v('f-desc'),name:v('f-name'),tel:v('f-tel'),photos,website:$('f-web').value,human:HV};
  if(!b.cat||!b.loc||!b.desc||!b.name||!b.tel){$('ferr').textContent='請填寫類別、地點、問題說明、真實姓名與聯絡電話。';return}
  if(b.tel.replace(/\D/g,'').length<8){$('ferr').textContent='聯絡電話格式不正確，請填寫市話或手機號碼。';return}
  if(!HV){$('ferr').textContent='請先按「我不是機器人」完成驗證。';$('hv-btn').focus();return}
@@ -691,11 +754,50 @@ $('rf').addEventListener('submit',async e=>{e.preventDefault();
   if(DEMO_MODE){const l=store(LKEY,'[]');const t=new Date().toISOString();id=`DY-${today().slice(2).replace(/-/g,'')}-${String(900+l.length+1)}`;l.unshift({id,cat:b.cat,loc:b.loc,status:0,pct:10,created:t,updated:t});save(LKEY,l)}
   else id=(await api('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).id;
   addId(id);$('r-id').textContent=id;$('r-msg').textContent=DEMO_MODE?'預覽模式：這筆通報只存在這台裝置，不會送到里辦公處。':'';$('res').classList.add('on');$('res').scrollIntoView({block:'nearest'});
-  e.target.reset();photo='';$('f-prev').innerHTML='';if(!DEMO_MODE)load();
+  e.target.reset();photos=[];drawPrev();if(!DEMO_MODE)load();
  }catch(err){$('ferr').textContent=err.message}
  finally{$('f-btn').disabled=false;$('f-btn').textContent='送出通報';hvReset()}});
 $('r-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('r-id').textContent);$('r-msg').textContent='已複製案件編號。'}catch(e){$('r-msg').textContent='無法自動複製，請手動記下編號。'}});
 $('r-go').addEventListener('click',()=>{$('l-id').value=$('r-id').textContent;setTimeout(()=>$('lf').requestSubmit(),60)});
+
+/* ---------- 看大圖 ---------- */
+const LB={l:[],i:0,t:''};
+const lbDraw=()=>{$('lb-img').src=LB.l[LB.i];$('lb-img').alt=`${LB.t} 第 ${LB.i+1} 張`;$('lb-c').textContent=`${LB.t}　${LB.i+1} / ${LB.l.length}`;$('lb-p').hidden=$('lb-n').hidden=LB.l.length<2};
+const lbOpen=(p,i)=>{LB.l=pImgs(p);LB.i=i;LB.t=p.t;lbDraw();$('lb').classList.add('on');document.body.style.overflow='hidden';$('lb-x').focus()};
+const lbClose=()=>{$('lb').classList.remove('on');document.body.style.overflow=''};
+const lbGo=d=>{LB.i=(LB.i+d+LB.l.length)%LB.l.length;lbDraw()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lb]');if(!b)return;const p=S.posts.find(x=>+x.id===+b.dataset.lb);if(p)lbOpen(p,+b.dataset.i)});
+$('lb-x').addEventListener('click',lbClose);$('lb-p').addEventListener('click',()=>lbGo(-1));$('lb-n').addEventListener('click',()=>lbGo(1));
+$('lb').addEventListener('click',e=>{if(e.target.id==='lb')lbClose()});
+document.addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;if(e.key==='Escape')lbClose();if(e.key==='ArrowLeft')lbGo(-1);if(e.key==='ArrowRight')lbGo(1)});
+let lbX=null;$('lb').addEventListener('touchstart',e=>{lbX=e.touches[0].clientX},{passive:true});
+$('lb').addEventListener('touchend',e=>{if(lbX===null)return;const d=e.changedTouches[0].clientX-lbX;lbX=null;if(Math.abs(d)>50)lbGo(d<0?1:-1)});
+
+/* ---------- 大業小幫手 ---------- */
+const CB={h:[],started:false,busy:false};
+const cbMd=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+ .replace(/\[([^\]\n]{1,40})\]\((#[a-z]+|tel:[0-9+\-]+|https:\/\/[^\s)]+)\)/g,(m,a,h)=>`<a href="${h}"${h.startsWith('https')?' target="_blank" rel="noopener"':''}>${a}</a>`).replace(/\n/g,'<br>');
+const cbAdd=(r,t)=>{const d=document.createElement('div');d.className='cb-m '+r;d.innerHTML=r==='b'?cbMd(t):esc(t).replace(/\n/g,'<br>');$('cb-log').appendChild(d);$('cb-log').scrollTop=1e6;return d};
+const cbInfo=()=>S&&S.bot||{enabled:true,name:'大業小幫手',greeting:'你好！我是大業小幫手，可以回答里辦地址電話、怎麼通報、查案件進度、鄰長是誰等問題。',chips:['里辦在哪裡？','怎麼通報問題？','查案件進度','我的鄰長是誰？','停水停電找誰？']};
+const cbDraw=()=>{const b=cbInfo();$('cb-fab').hidden=!b.enabled;if(!b.enabled)cbClose();$('cb-name').textContent=b.name;
+ $('cb-chips').innerHTML=(b.chips||[]).map(c=>`<button type="button" data-q="${esc(c)}">${esc(c)}</button>`).join('')};
+const cbOpen=()=>{$('cb').hidden=false;$('cb-fab').setAttribute('aria-expanded','true');if(matchMedia('(max-width:760px)').matches)$('cb-fab').hidden=true;
+ if(!CB.started){CB.started=true;cbAdd('b',cbInfo().greeting)}setTimeout(()=>$('cb-q').focus(),50)};
+const cbClose=()=>{$('cb').hidden=true;$('cb-fab').setAttribute('aria-expanded','false');$('cb-fab').hidden=!cbInfo().enabled};
+async function cbAsk(q){q=q.trim();if(!q||CB.busy)return;CB.busy=true;$('cb-send').disabled=true;$('cb-q').value='';
+ cbAdd('u',q);const w=cbAdd('b','');w.innerHTML='<span class="cb-dots" aria-label="正在回答"><i></i><i></i><i></i></span>';
+ try{let a;
+  if(DEMO_MODE){await new Promise(r=>setTimeout(r,500));a='（預覽模式）正式網站上，我會依里辦資料回答你的問題。'}
+  else a=(await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,history:CB.h.slice(-6)})})).a;
+  w.innerHTML=cbMd(a);CB.h.push({r:'u',t:q},{r:'b',t:a});
+ }catch(err){w.innerHTML=esc(err.message||'連線失敗，請稍後再試。')}
+ finally{CB.busy=false;$('cb-send').disabled=false;$('cb-log').scrollTop=1e6;$('cb-q').focus()}}
+$('cb-fab').addEventListener('click',()=>$('cb').hidden?cbOpen():cbClose());
+$('cb-x').addEventListener('click',()=>{cbClose();$('cb-fab').focus()});
+$('cb-f').addEventListener('submit',e=>{e.preventDefault();cbAsk($('cb-q').value)});
+$('cb-chips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)cbAsk(b.dataset.q)});
+$('cb-log').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&matchMedia('(max-width:760px)').matches)cbClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cb').hidden&&!$('lb').classList.contains('on'))cbClose()});
 
 /* ---------- 讀取資料 ---------- */
 const drawAll=()=>{
@@ -706,7 +808,7 @@ const drawAll=()=>{
 async function load(){
  try{S=await api('/api/site');DEMO_MODE=false}catch(e){S=DEMO;DEMO_MODE=true}
  if(!S.roads)S.roads=DEMO.roads.map(r=>({...r,total:0,done:0}));
- drawAll()}
+ drawAll();cbDraw()}
 load();
 
 /* ---------- 分頁 ---------- */

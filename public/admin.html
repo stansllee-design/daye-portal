@@ -84,6 +84,11 @@ th{text-align:left;color:var(--mute);font-weight:500;padding:8px;border-bottom:1
 td{padding:9px 8px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align:top}
 .scroll{overflow-x:auto}
 .thumb{max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);display:block}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.imgs:empty{display:none}
+.imt{position:relative;aspect-ratio:1;display:block}.imt img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.imt button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#0b1b2b;color:var(--ink);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center}
+.imt button:hover{background:var(--hot);color:#fff}.imt.gone img{opacity:.25}.imt.gone::after{content:'儲存後刪除';position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--hot);font-weight:700}
+.imt .tag{position:absolute;left:6px;bottom:6px;font-size:11px;background:rgba(3,10,18,.75);color:#cfe;padding:1px 6px;border-radius:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f2b42;border:1px solid var(--c);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
 .toast.on{opacity:1}.toast.err{border-color:var(--bad)}
 .login{max-width:400px;margin:10vh auto;display:grid;gap:14px}
@@ -134,6 +139,7 @@ input::placeholder{letter-spacing:normal}
     <div class="sep"></div>
     <button data-v="roads">大業好家在</button>
     <button data-v="lins">各鄰鄰長</button>
+    <button data-v="bot">大業小幫手</button>
     <button data-v="site">網站內容</button>
     <button data-v="basic">基本資料</button>
     <div class="sep"></div>
@@ -174,8 +180,9 @@ input::placeholder{letter-spacing:normal}
      <label>標題<input id="p-t" maxlength="80" required></label>
      <label>內容<textarea id="p-b" maxlength="4000" style="min-height:140px"></textarea></label>
      <label>補充（地點、時間、區域等，選填）<input id="p-m" maxlength="200"></label>
-     <label>圖片（選填）<input type="file" id="p-img" accept="image/*"></label>
-     <div class="row" id="p-imgv"></div>
+     <label>圖片（選填，每則最多 20 張，可一次多選）<input type="file" id="p-img" accept="image/*" multiple></label>
+     <p class="note" id="p-imgn" style="margin:0"></p>
+     <div class="imgs" id="p-imgv"></div>
      <label class="chk"><input type="checkbox" id="p-pin">置頂</label>
      <div class="row"><button class="btn pri" type="submit">儲存</button><button class="btn" type="button" id="p-new">清空，新增一則</button></div>
     </form>
@@ -203,6 +210,30 @@ input::placeholder{letter-spacing:normal}
   <section class="view" id="lins">
    <div class="head"><div><h2>各鄰鄰長</h2><p>鄰數可以增減。「範圍」寫街道、巷弄、門牌，里民搜尋時會比對這一欄。</p></div></div>
    <div class="card"><div id="lrows"></div><div class="row" style="margin-top:14px"><button class="btn" id="l-add" type="button">＋ 新增一鄰</button><button class="btn pri" id="l-save" type="button">儲存全部</button></div></div>
+  </section>
+
+  <!-- 大業小幫手 -->
+  <section class="view" id="bot">
+   <div class="head"><div><h2>大業小幫手</h2><p>網站右下角的里務問答機器人。里民問到下面的問題，小幫手就會照你寫的答案回答。</p></div></div>
+   <div class="card grid" id="bt-status"></div>
+   <div class="card grid" style="margin-top:14px">
+    <h3>基本設定</h3>
+    <label class="chk"><input type="checkbox" id="bt-on">開啟小幫手（關掉後網站上不會出現）</label>
+    <div class="grid g2"><label>名稱<input id="bt-name" maxlength="20"></label><label>快速問題（用逗號隔開，最多 8 個）<input id="bt-chips" maxlength="300"></label></div>
+    <label>開場白<textarea id="bt-greet" maxlength="400" rows="3"></textarea></label>
+   </div>
+   <div class="card grid" style="margin-top:14px">
+    <h3>常見問答</h3>
+    <p class="note" style="margin:0">「關鍵字」用逗號隔開，里民的問題裡有這些字就會對到。答案裡可以用：{leader} 里長姓名、{phone} 電話、{email} 信箱、{addr} 地址、{hours} 服務時間（會自動帶入「基本資料」）。要放網站連結就寫成 [我要通報](#report)。</p>
+    <div id="bt-faq" class="grid"></div>
+    <div class="row"><button class="btn" id="bt-add" type="button">＋ 新增一則問答</button></div>
+   </div>
+   <div class="row" style="margin-top:14px"><button class="btn pri" id="bt-save" type="button">儲存小幫手設定</button><button class="btn del" id="bt-reset" type="button" data-owner>全部恢復預設</button></div>
+   <div class="card grid" style="margin-top:14px">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">里民最近問了什麼</h3><button class="btn sm del" id="bt-clear" type="button" data-owner>清除紀錄</button></div>
+    <p class="note" style="margin:0">標示「沒答到」的問題，可以按「加入問答」補上答案。紀錄會自動遮掉像電話、身分證字號的數字，只保留最近 500 筆。</p>
+    <div id="bt-log"></div>
+   </div>
   </section>
 
   <!-- 網站內容 -->
@@ -318,7 +349,7 @@ const go=v=>{if(!VIEWS.includes(v)||(v==='users'&&ME.role!=='owner'))v='dash';
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
  document.querySelectorAll('#nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);window.scrollTo(0,0);
- if(v==='logs')loadLogs();if(v==='users')loadUsers()};
+ if(v==='logs')loadLogs();if(v==='users')loadUsers();if(v==='bot')loadBot().catch(e=>toast(e.message,1))};
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v)});
 addEventListener('hashchange',()=>{if(!$('v-app').hidden)go(location.hash.slice(1))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;go(b.dataset.go);if(b.hasAttribute('data-new-case'))newCase();if(b.hasAttribute('data-new-post'))resetPost()});
@@ -367,7 +398,7 @@ const catOpts=v=>S.cats.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option
 async function openCase(id){
  curCase=id;drawCases();const r=R.find(x=>x.id===id);if(!r)return;
  let ups=[];try{ups=await api(`/api/admin/reports/${encodeURIComponent(id)}/updates`)}catch(e){}
- const ph=`/api/admin/reports/${encodeURIComponent(r.id)}/photo`;
+ const ph=`/api/admin/reports/${encodeURIComponent(r.id)}/photo`,phs=r.photos||[];
  $('cdet').innerHTML=`<div class="row" style="justify-content:space-between;align-items:start"><div><h2 class="num" style="margin:0">${esc(r.id)}</h2><p class="note">${esc(r.source||'網站')}・${esc(fmt(r.created,1))}</p></div><div class="big num" id="c-big">${+r.pct}%</div></div>
  <form class="grid" id="cu" style="margin-top:12px">
   <div class="grid g2"><label>處理階段<select id="c-st">${S.status.map((s,i)=>`<option value="${i}"${i===r.status?' selected':''}>${esc(s[0])}（${s[1]}%）</option>`).join('')}</select></label>
@@ -381,7 +412,7 @@ async function openCase(id){
    <label>說明<textarea id="c-descr" maxlength="2000">${esc(r.descr)}</textarea></label>
    <div class="grid g2"><label>通報人<input id="c-name" maxlength="40" value="${esc(r.name)}"></label><label>電話<input id="c-tel" maxlength="30" value="${esc(r.tel)}"></label></div>
    ${r.tel?`<p class="note">撥打：<a href="tel:${esc(r.tel.replace(/[^0-9+]/g,''))}">${esc(r.tel)}</a></p>`:''}
-   ${r.hasPhoto?`<a href="${ph}" target="_blank" rel="noopener"><img class="thumb" src="${ph}" alt="現場照片"></a>`:''}
+   ${phs.length?`<div><p class="note" style="margin:0 0 6px">現場照片 ${phs.length} 張（點一下看原圖）</p><div class="imgs">${phs.map((pid,i)=>`<a class="imt" href="${ph}/${+pid}" target="_blank" rel="noopener"><img src="${ph}/${+pid}" alt="現場照片 ${i+1}" loading="lazy"></a>`).join('')}</div></div>`:''}
   </div>
   <div class="row"><button class="btn pri" type="submit">儲存</button><button class="btn del" type="button" id="c-del">刪除案件</button></div>
  </form>
@@ -397,9 +428,9 @@ async function openCase(id){
  $('c-del').addEventListener('click',()=>{if(!confirm(`確定刪除案件 ${id}？刪除後無法復原。`))return;busy(null,async()=>{
   await api(`/api/admin/reports/${encodeURIComponent(id)}`,'DELETE',{});toast('已刪除');curCase=null;await reloadCases();$('cdet').innerHTML='<p class="empty">點選案件，就能查看與更新。</p>'})});
 }
-let ncPhoto='';
+let ncPhotos=[];
 function newCase(){
- curCase=null;drawCases();ncPhoto='';
+ curCase=null;drawCases();ncPhotos=[];
  $('cdet').innerHTML=`<h2>登記案件</h2><p class="note">里民用電話、LINE 或到里辦公處反映的問題，可以在這裡登記追蹤。</p>
  <form class="grid" id="nc" style="margin-top:12px">
   <div class="grid g2"><label>來源<select id="n-src"><option>電話</option><option>現場</option><option>LINE</option><option>巡里發現</option><option>其他</option></select></label><label>類別<select id="n-cat">${catOpts('')}</select></label></div>
@@ -407,37 +438,53 @@ function newCase(){
   <label>說明<textarea id="n-descr" maxlength="2000" required></textarea></label>
   <div class="grid g2"><label>反映人（選填）<input id="n-name" maxlength="40"></label><label>電話（選填）<input id="n-tel" maxlength="30" inputmode="tel"></label></div>
   <label>內部備註（選填）<textarea id="n-memo" maxlength="2000" style="min-height:70px"></textarea></label>
-  <label>現場照片（選填）<input type="file" id="n-photo" accept="image/*"></label>
+  <label>現場照片（選填，最多 5 張）<input type="file" id="n-photo" accept="image/*" multiple></label><div class="imgs" id="n-pv"></div>
   <div class="row"><button class="btn pri" type="submit">建立案件</button><button class="btn" type="button" id="n-cancel">取消</button></div>
  </form>`;
- $('n-photo').addEventListener('change',async e=>{ncPhoto='';const f=e.target.files[0];if(f)try{ncPhoto=await shrink(f,1600)}catch(err){toast(err.message,1)}});
+ const ncDraw=()=>{$('n-pv').innerHTML=ncPhotos.map((u,i)=>`<div class="imt"><img src="${u}" alt=""><button type="button" data-rm="${i}" aria-label="移除">×</button></div>`).join('')};
+ $('n-photo').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';const room=5-ncPhotos.length;if(fs.length>room)toast('照片最多 5 張，多的沒有加入',1);
+  for(const f of fs.slice(0,Math.max(room,0)))try{ncPhotos.push(await shrink(f,1600))}catch(err){toast(err.message,1)}ncDraw()});
+ $('n-pv').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ncPhotos.splice(+b.dataset.rm,1);ncDraw()}});
  $('n-cancel').addEventListener('click',()=>{$('cdet').innerHTML='<p class="empty">點選案件，就能查看與更新。</p>'});
  $('nc').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{
-  const r=await api('/api/admin/reports','POST',{source:$('n-src').value,cat:$('n-cat').value,loc:$('n-loc').value,descr:$('n-descr').value,name:$('n-name').value,tel:$('n-tel').value,memo:$('n-memo').value,photo:ncPhoto});
+  const r=await api('/api/admin/reports','POST',{source:$('n-src').value,cat:$('n-cat').value,loc:$('n-loc').value,descr:$('n-descr').value,name:$('n-name').value,tel:$('n-tel').value,memo:$('n-memo').value,photos:ncPhotos});
   toast('已建立 '+r.id);await reloadCases();openCase(r.id)})});
  $('n-loc').focus();
 }
 $('c-new').addEventListener('click',newCase);
 
 /* ---------- 公告 ---------- */
-let pImg='',pRemove=false;
-const resetPost=()=>{$('pf').reset();$('p-id').value='';$('p-d').value=today();$('pf-h').textContent='新增一則';pImg='';pRemove=false;$('p-imgv').innerHTML=''};
+const PMAX=20;let pOld=[],pDel=new Set(),pNew=[];  // 已上傳的圖片、要刪的、還沒上傳的
+const drawPImgs=()=>{const id=+$('p-id').value;
+ $('p-imgv').innerHTML=pOld.map(i=>`<div class="imt${pDel.has(i)?' gone':''}"><img src="/post-img/${id}/${+i}" alt="" loading="lazy"><button type="button" data-old="${+i}" aria-label="${pDel.has(i)?'取消刪除':'刪除這張'}">${pDel.has(i)?'↺':'×'}</button></div>`).join('')
+  +pNew.map((u,k)=>`<div class="imt"><img src="${u}" alt=""><span class="tag">待上傳</span><button type="button" data-new="${k}" aria-label="移除">×</button></div>`).join('');
+ const n=pOld.length-pDel.size+pNew.length;$('p-imgn').textContent=n?`共 ${n} / ${PMAX} 張${pNew.length?`（${pNew.length} 張按「儲存」後上傳）`:''}`:''};
+const resetPost=()=>{$('pf').reset();$('p-id').value='';$('p-d').value=today();$('pf-h').textContent='新增一則';pOld=[];pDel=new Set();pNew=[];drawPImgs()};
 const drawPosts=()=>{
  const v=$('p-cat').value;$('p-cat').innerHTML=S.postCats.map(c=>`<option>${esc(c)}</option>`).join('');if(v)$('p-cat').value=v;if(!$('p-d').value)$('p-d').value=today();
  const fv=$('p-f').value;$('p-f').innerHTML='<option value="">全部分類</option>'+S.postCats.map(c=>`<option>${esc(c)}</option>`).join('');$('p-f').value=fv;
  const q=$('p-q').value.trim().toLowerCase(),f=$('p-f').value;
  const l=S.posts.filter(p=>(!f||p.cat===f)&&(!q||(p.t+' '+p.b).toLowerCase().includes(q)));
- $('plist').innerHTML=l.length?l.map(p=>`<div class="item" style="cursor:default"><div><b>${p.pin?'【置頂】':''}${esc(p.t)}</b><span>${esc(p.d)}・${esc(p.cat)}${p.img?'・有圖片':''}</span></div><div class="row"><button class="btn sm" data-e="${+p.id}">編輯</button><button class="btn sm del" data-x="${+p.id}">刪除</button></div></div>`).join(''):'<p class="empty">還沒有內容。</p>';
+ $('plist').innerHTML=l.length?l.map(p=>`<div class="item" style="cursor:default"><div><b>${p.pin?'【置頂】':''}${esc(p.t)}</b><span>${esc(p.d)}・${esc(p.cat)}${(p.imgs||[]).length?`・圖片 ${p.imgs.length} 張`:''}</span></div><div class="row"><button class="btn sm" data-e="${+p.id}">編輯</button><button class="btn sm del" data-x="${+p.id}">刪除</button></div></div>`).join(''):'<p class="empty">還沒有內容。</p>';
 };
 ['p-q','p-f'].forEach(id=>$(id).addEventListener('input',drawPosts));
 $('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.e){const p=S.posts.find(x=>x.id===+b.dataset.e);resetPost();$('p-id').value=p.id;$('p-d').value=p.d;$('p-cat').value=p.cat;$('p-t').value=p.t;$('p-b').value=p.b;$('p-m').value=p.m||'';$('p-pin').checked=!!p.pin;$('pf-h').textContent='編輯';
-  if(p.img)$('p-imgv').innerHTML=`<img class="thumb" src="/post-img/${+p.id}?v=${Date.now()}" alt=""><button class="btn sm del" type="button" id="p-rm">移除圖片</button>`;$('pf').scrollIntoView({block:'start'})}
+  pOld=(p.imgs||[]).slice();drawPImgs();$('pf').scrollIntoView({block:'start'})}
  if(b.dataset.x&&confirm('確定刪除這一則？'))busy(b,async()=>{await api('/api/admin/posts/'+b.dataset.x,'DELETE',{});toast('已刪除');await reloadSite();drawPosts()})});
-$('p-img').addEventListener('change',async e=>{const f=e.target.files[0];pImg='';if(!f)return;try{pImg=await shrink(f,1600);pRemove=false;$('p-imgv').innerHTML=`<img class="thumb" src="${pImg}" alt="">`}catch(err){toast(err.message,1)}});
-$('p-imgv').addEventListener('click',e=>{if(e.target.id==='p-rm'){pRemove=true;pImg='';$('p-imgv').innerHTML='<span class="note">儲存後會移除圖片</span>'}});
-$('pf').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{
- await api('/api/admin/posts','POST',{id:+$('p-id').value||0,d:$('p-d').value,cat:$('p-cat').value,t:$('p-t').value,b:$('p-b').value,m:$('p-m').value,pin:$('p-pin').checked,image:pImg||undefined,removeImage:pRemove});
+$('p-img').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+ const room=PMAX-(pOld.length-pDel.size+pNew.length);if(fs.length>room)toast(`每則最多 ${PMAX} 張，多選的 ${fs.length-Math.max(room,0)} 張沒有加入`,1);
+ const list=fs.slice(0,Math.max(room,0));$('p-imgn').textContent=`處理圖片中…（共 ${list.length} 張）`;
+ for(const f of list)try{pNew.push(await shrink(f,1600))}catch(err){toast(err.message,1)}drawPImgs()});
+$('p-imgv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.old){const i=+b.dataset.old;pDel.has(i)?pDel.delete(i):pDel.add(i)}else if(b.dataset.new!==undefined)pNew.splice(+b.dataset.new,1);drawPImgs()});
+$('pf').addEventListener('submit',e=>{e.preventDefault();const btn=e.submitter;busy(btn,async()=>{
+ const r=await api('/api/admin/posts','POST',{id:+$('p-id').value||0,d:$('p-d').value,cat:$('p-cat').value,t:$('p-t').value,b:$('p-b').value,m:$('p-m').value,pin:$('p-pin').checked});
+ $('p-id').value=r.id;
+ for(const i of [...pDel]){await api(`/api/admin/posts/${r.id}/images/${i}`,'DELETE',{});pDel.delete(i);pOld=pOld.filter(x=>x!==i)}
+ try{let k=0;const total=pNew.length;
+  while(pNew.length){btn.textContent=`上傳圖片 ${++k}/${total}`;const res=await api(`/api/admin/posts/${r.id}/images`,'POST',{image:pNew[0]});pOld.push(res.id);pNew.shift();drawPImgs()}
+ }finally{btn.textContent='儲存'}
  toast('已儲存');resetPost();await reloadSite();drawPosts()})});
 $('p-new').addEventListener('click',resetPost);
 
@@ -459,6 +506,27 @@ const drawRoads=(fromS=true)=>{if(fromS)RD=(S.roads||[]).map(r=>({n:r.n,note:r.n
 $('rrows').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;RD=readR();RD.splice(+b.dataset.i,1);drawRoads(false)});
 $('r-add').addEventListener('click',()=>{RD=readR();RD.push({n:'',note:'',a:[]});drawRoads(false);const l=document.querySelectorAll('#rrows input');l[l.length-3]?.focus()});
 $('r-save').addEventListener('click',e=>busy(e.currentTarget,async()=>{await api('/api/admin/roads','PUT',readR().filter(r=>r.n));toast('路段已儲存');await reloadSite();drawRoads()}));
+
+/* ---------- 大業小幫手 ---------- */
+let BT=null;
+const btRead=()=>[...document.querySelectorAll('#bt-faq .faq')].map(x=>({q:x.querySelector('[data-f=q]').value.trim(),k:x.querySelector('[data-f=k]').value.trim(),a:x.querySelector('[data-f=a]').value.trim()}));
+const btFaq=list=>{$('bt-faq').innerHTML=list.map((f,i)=>`<div class="faq grid" style="border:1px solid var(--line);border-radius:12px;padding:12px;gap:8px">
+ <div class="row" style="justify-content:space-between"><b style="color:var(--c)">第 ${i+1} 則</b><button class="btn sm del" type="button" data-rm="${i}">刪除</button></div>
+ <div class="grid g2"><label>問題<input data-f="q" value="${esc(f.q)}" maxlength="100"></label><label>關鍵字<input data-f="k" value="${esc(f.k)}" maxlength="200" placeholder="例：路燈,坑洞,報修"></label></div>
+ <label>答案<textarea data-f="a" rows="3" maxlength="1000">${esc(f.a)}</textarea></label></div>`).join('')||'<p class="note">還沒有問答，按下面「新增一則問答」。</p>'};
+const btDraw=()=>{const b=BT.bot;
+ $('bt-status').innerHTML=`<h3 style="margin:0">目前回答方式</h3>${BT.ai?`<p style="margin:0"><span class="pill p2">AI 模式</span>　使用 Claude AI 理解里民的問題（${esc(BT.model)}），今天已回答 ${+BT.usage} / ${+BT.daily} 次。超過次數或 AI 連不上時，會自動改用下面的常見問答。</p>`:`<p style="margin:0"><span class="pill pg">基本模式（免費）</span>　依下面的常見問答，以及案件進度、鄰長、公告等網站資料回答。</p><p class="note" style="margin:0">想讓小幫手看得懂更多種問法：到 console.anthropic.com 申請 Claude API 金鑰（需付費，約每 1,000 個問題幾十元台幣），再到 Railway 的 Variables 新增 ANTHROPIC_API_KEY。</p>`}`;
+ $('bt-on').checked=!!b.enabled;$('bt-name').value=b.name;$('bt-greet').value=b.greeting;$('bt-chips').value=(b.chips||[]).join('，');btFaq(b.faq);
+ const L=BT.log||[];$('bt-log').innerHTML=L.length?`<div class="scroll"><table><thead><tr><th>時間</th><th>問題</th><th>結果</th><th></th></tr></thead><tbody>${L.slice(0,100).map(r=>`<tr><td style="white-space:nowrap">${esc(fmt(r.created))}</td><td>${esc(r.q)}</td><td><span class="pill ${r.src==='沒答到'?'p0':'p2'}">${esc(r.src)}</span></td><td>${r.src==='沒答到'?`<button class="btn sm" type="button" data-addq="${esc(r.q)}">加入問答</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">還沒有人問過問題。</p>';
+ document.querySelectorAll('#bot [data-owner]').forEach(x=>x.hidden=ME.role!=='owner')};
+const loadBot=async()=>{BT=await api('/api/admin/bot');btDraw()};
+$('bt-add').addEventListener('click',()=>{const l=btRead();l.push({q:'',k:'',a:''});btFaq(l);const q=document.querySelectorAll('#bt-faq [data-f=q]');q[q.length-1].focus()});
+$('bt-faq').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const l=btRead();l.splice(+b.dataset.rm,1);btFaq(l)});
+$('bt-log').addEventListener('click',e=>{const b=e.target.closest('[data-addq]');if(!b)return;const l=btRead();l.push({q:b.dataset.addq,k:'',a:''});btFaq(l);const a=document.querySelectorAll('#bt-faq [data-f=a]');a[a.length-1].scrollIntoView({block:'center'});a[a.length-1].focus();toast('已加到最後一則，寫好答案和關鍵字後按「儲存小幫手設定」')});
+$('bt-save').addEventListener('click',e=>busy(e.currentTarget,async()=>{const faq=btRead();if(faq.some(f=>(f.q&&!f.a)||(!f.q&&f.a))){toast('每則問答的「問題」和「答案」都要填',1);return}
+ await api('/api/admin/bot','PUT',{enabled:$('bt-on').checked,name:$('bt-name').value,greeting:$('bt-greet').value,chips:$('bt-chips').value.split(/[,，、]/).map(x=>x.trim()).filter(Boolean),faq:faq.filter(f=>f.q)});toast('小幫手設定已儲存');loadBot()}));
+$('bt-reset').addEventListener('click',e=>{if(!confirm('確定把小幫手的名稱、開場白、快速問題和常見問答全部恢復預設？'))return;busy(e.currentTarget,async()=>{await api('/api/admin/bot/reset','POST',{});toast('已恢復預設');loadBot()})});
+$('bt-clear').addEventListener('click',e=>{if(!confirm('確定清除全部提問紀錄？'))return;busy(e.currentTarget,async()=>{await api('/api/admin/bot/log','DELETE',{});toast('紀錄已清除');loadBot()})});
 
 /* ---------- 各鄰 ---------- */
 let LN=[];

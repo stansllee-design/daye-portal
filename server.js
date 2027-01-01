@@ -2,6 +2,7 @@
 // 只用 Node.js 內建功能（需要 Node 22.5 以上），資料存在 SQLite 檔案。
 // 環境變數：ADMIN_PASSWORD（里長主帳號 admin 的密碼，必填）、DATA_DIR（資料夾，Railway 請設 /data）、PORT
 //          RESEND_API_KEY（選填，有新通報時寄通知信）、NOTIFY_EMAIL（選填，收通知的信箱，沒填就用基本資料裡的電子郵件）
+//          ANTHROPIC_API_KEY（選填，大業小幫手改用 Claude AI 回答）、ANTHROPIC_MODEL、BOT_DAILY_LIMIT（AI 每天最多回答幾次，預設 300）
 //          ADMIN_2FA_OFF（緊急用：設為 1 時，里長主帳號登入暫時不用動態密碼，例如手機遺失時）
 'use strict';
 const http = require('node:http');
@@ -45,6 +46,16 @@ addCol('users', 'totp', "TEXT DEFAULT ''");
 addCol('users', 'totp_pending', "TEXT DEFAULT ''");
 addCol('users', 'totp_last', 'INTEGER DEFAULT 0');
 db.exec('CREATE TABLE IF NOT EXISTS bot_used(nonce TEXT PRIMARY KEY, exp INTEGER)');
+// 多張照片：通報最多 5 張、公告最多 20 張。舊版只有一張的照片自動搬進來。
+db.exec(`CREATE TABLE IF NOT EXISTS report_photos(id INTEGER PRIMARY KEY, rid TEXT, seq INTEGER, mime TEXT, data BLOB);
+CREATE INDEX IF NOT EXISTS report_photos_rid ON report_photos(rid);
+CREATE TABLE IF NOT EXISTS post_images(id INTEGER PRIMARY KEY, pid INTEGER, seq INTEGER, mime TEXT, data BLOB);
+CREATE INDEX IF NOT EXISTS post_images_pid ON post_images(pid);
+INSERT INTO report_photos(rid,seq,mime,data) SELECT id,0,photo_mime,photo FROM reports WHERE photo IS NOT NULL;
+UPDATE reports SET photo=NULL,photo_mime=NULL WHERE photo IS NOT NULL;
+INSERT INTO post_images(pid,seq,mime,data) SELECT id,0,img_mime,img FROM posts WHERE img IS NOT NULL;
+UPDATE posts SET img=NULL,img_mime=NULL WHERE img IS NOT NULL;`);
+const MAX_REPORT_PHOTOS = 5, MAX_POST_IMAGES = 20;
 if (!cols('sessions').length || !cols('sessions').includes('role')) {
   db.exec('DROP TABLE IF EXISTS sessions; CREATE TABLE sessions(sid TEXT PRIMARY KEY, exp INTEGER, uid INTEGER, uname TEXT, name TEXT, role TEXT)');
 }
@@ -145,6 +156,18 @@ function decodeImage(dataUrl, maxBytes) {
     (m[1] === 'image/webp' && h.startsWith('52494646') && buf.subarray(8, 12).toString() === 'WEBP');
   return ok ? { mime: m[1], buf } : null;
 }
+// 一次解多張照片（舊版欄位 photo 也收）；有任何一張格式不對就回傳 null
+function decodeImages(list, max, each = 5e6, total = 14e6) {
+  if (!Array.isArray(list)) list = list ? [list] : [];
+  list = list.filter(Boolean);
+  if (list.length > max) throw err(400, `照片最多 ${max} 張。`);
+  const out = []; let sum = 0;
+  for (const x of list) { const img = decodeImage(x, each); if (!img) return null; sum += img.buf.length; out.push(img); }
+  if (sum > total) throw err(400, '照片檔案太大，請減少張數再試一次。');
+  return out;
+}
+const saveReportPhotos = (rid, imgs) => imgs.forEach((img, i) => db.prepare('INSERT INTO report_photos(rid,seq,mime,data) VALUES(?,?,?,?)').run(rid, i, img.mime, img.buf));
+const ext = mime => mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
 function sendImage(res, mime, data, priv) {
   res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': priv ? 'private, no-store' : 'public, max-age=604800', 'X-Content-Type-Options': 'nosniff' });
   res.end(Buffer.from(data));
@@ -245,17 +268,17 @@ async function sendMail({ subject, html, attachments }) {
   if (!r.ok) { const t = await r.text().catch(() => ''); throw err(502, `寄信失敗（${r.status}）：${t.slice(0, 200)}`); }
   return to;
 }
-function notifyReport(req, rep, img) {
+function notifyReport(req, rep, imgs = []) {
   if (!RESEND_API_KEY) return;
   const base = `${secure(req) ? 'https' : 'http'}://${req.headers['x-forwarded-host'] || req.headers.host}`;
   const row = (k, v) => `<tr><td style="padding:6px 12px 6px 0;color:#667;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:6px 0">${h(v) || '—'}</td></tr>`;
   const html = `<div style="font-family:'Noto Sans TC',Arial,sans-serif;font-size:15px;color:#1f2933;max-width:560px">
 <h2 style="margin:0 0 6px;color:#2e7d32">大業里有新的通報</h2><p style="margin:0 0 14px;color:#667">${h(new Date(rep.created).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false }))}</p>
-<table style="border-collapse:collapse">${row('案件編號', rep.id)}${row('類別', rep.cat)}${row('地點', rep.loc)}${row('說明', rep.descr)}${row('通報人', rep.name)}${row('電話', rep.tel)}${row('現場照片', img ? '有，見附件' : '沒有')}</table>
+<table style="border-collapse:collapse">${row('案件編號', rep.id)}${row('類別', rep.cat)}${row('地點', rep.loc)}${row('說明', rep.descr)}${row('通報人', rep.name)}${row('電話', rep.tel)}${row('現場照片', imgs.length ? `${imgs.length} 張，見附件` : '沒有')}</table>
 <p style="margin:18px 0"><a href="${h(base)}/admin#cases" style="background:#2e7d32;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;display:inline-block">到里辦後台處理</a></p>
 <p style="color:#99a;font-size:12px">這封信由大業里便民服務網自動寄出。信裡有里民的個人資料，請勿轉寄。</p></div>`;
   sendMail({ subject: `【大業里新通報】${rep.id} ${rep.cat}｜${rep.loc}`, html,
-    attachments: img ? [{ filename: `${rep.id}.${img.mime === 'image/png' ? 'png' : img.mime === 'image/webp' ? 'webp' : 'jpg'}`, content: img.buf.toString('base64') }] : undefined })
+    attachments: imgs.length ? imgs.map((img, i) => ({ filename: `${rep.id}-${i + 1}.${ext(img.mime)}`, content: img.buf.toString('base64') })) : undefined })
     .catch(e => { console.error('通知信', e.message); log(null, '通知信寄送失敗', `${rep.id}：${e.message}`); });
 }
 
@@ -268,6 +291,9 @@ function newCaseId() {
 }
 const publicCase = (r, roads, st) => ({ id: r.id, cat: r.cat, loc: r.loc, road: roadOf(r.loc, roads), status: r.status, statusName: (st[r.status] || st[0])[0], pct: r.pct, created: r.created, updated: r.updated });
 
+// 大業小幫手（網站右下角的里務問答機器人）
+const bot = require('./bot.js')({ db, getSet, putSet, getRoads, statusList, publicCase, roadOf });
+
 function siteData() {
   const site = getSite(), st = statusList(), R = getRoads();
   const all = db.prepare('SELECT loc,status FROM reports').all();
@@ -275,10 +301,14 @@ function siteData() {
   for (const r of all) { const x = roads.find(y => y.k === roadOf(r.loc, R)); if (x) { x.total++; if (r.status === LAST) x.done++; } }
   const closed = all.filter(r => r.status === LAST).length;
   return {
-    site, roads, status: st, cats: site.cats, postCats: site.postCats,
+    site, roads, status: st, cats: site.cats, postCats: site.postCats, bot: bot.publicInfo(),
     contact: getSet('contact'), stats: getSet('stats'),
     cases: { total: all.length, open: all.length - closed, closed },
-    posts: db.prepare('SELECT id,d,cat,t,b,m,pin,(img IS NOT NULL) img,created,updated FROM posts ORDER BY pin DESC, d DESC, id DESC').all(),
+    posts: (() => {
+      const imgs = {};
+      for (const r of db.prepare('SELECT id,pid FROM post_images ORDER BY pid,seq,id').all()) (imgs[r.pid] = imgs[r.pid] || []).push(r.id);
+      return db.prepare('SELECT id,d,cat,t,b,m,pin,created,updated FROM posts ORDER BY pin DESC, d DESC, id DESC').all().map(p => ({ ...p, imgs: imgs[p.id] || [] }));
+    })(),
     lins: db.prepare('SELECT n,leader,tel,area FROM lins ORDER BY n').all(),
     photos: db.prepare('SELECT id,t,d,created FROM photos ORDER BY d DESC, id DESC').all(),
     publicCases: db.prepare('SELECT * FROM reports WHERE public=1 ORDER BY updated DESC LIMIT 60').all().map(r => publicCase(r, R, st)),
@@ -315,9 +345,10 @@ async function handle(req, res) {
     const r = db.prepare('SELECT mime,data FROM photos WHERE id=?').get(+m[1]);
     return r ? sendImage(res, r.mime, r.data) : fail(res, 404, '找不到照片');
   }
-  if (M === 'GET' && (m = /^\/post-img\/(\d+)$/.exec(p))) {
-    const r = db.prepare('SELECT img,img_mime FROM posts WHERE id=?').get(+m[1]);
-    return r && r.img ? sendImage(res, r.img_mime, r.img) : fail(res, 404, '找不到圖片');
+  if (M === 'GET' && (m = /^\/post-img\/(\d+)(?:\/(\d+))?$/.exec(p))) {  // /post-img/公告編號/圖片編號（沒給圖片編號就給第一張）
+    const r = m[2] ? db.prepare('SELECT mime,data FROM post_images WHERE pid=? AND id=?').get(+m[1], +m[2])
+      : db.prepare('SELECT mime,data FROM post_images WHERE pid=? ORDER BY seq,id LIMIT 1').get(+m[1]);
+    return r ? sendImage(res, r.mime, r.data) : fail(res, 404, '找不到圖片');
   }
   if (M === 'GET' && p === '/api/challenge') {
     if (limited(req, 'challenge', 30, 600e3)) return fail(res, 429, '操作太頻繁，請稍後再試。');
@@ -325,22 +356,23 @@ async function handle(req, res) {
   }
   if (M === 'POST' && p === '/api/reports') {
     if (limited(req, 'report', 5, 600e3)) return fail(res, 429, '送出太頻繁，請稍後再試或直接來電。');
-    const b = await readJson(req, 7e6), cats = getSite().cats;
+    const b = await readJson(req, 20e6), cats = getSite().cats;
     const cat = cats.includes(b.cat) ? b.cat : '', loc = str(b.loc, 120), descr = str(b.desc, 2000);
     if (!cat || !loc || !descr) return fail(res, 400, '請填寫類別、地點與問題說明。');
     const name = str(b.name, 40), tel = str(b.tel, 30);
     if (!name || !tel) return fail(res, 400, '請填寫真實姓名與聯絡電話。');
     if (tel.replace(/\D/g, '').length < 8) return fail(res, 400, '聯絡電話格式不正確，請填寫市話或手機號碼。');
     if (str(b.website, 200)) return fail(res, 400, '送出失敗，請重新整理頁面再試一次。');
-    let img = null;
-    if (b.photo) { img = decodeImage(b.photo, 5e6); if (!img) return fail(res, 400, '照片格式不支援，請改用 JPG 或 PNG。'); }
+    const imgs = decodeImages(b.photos || b.photo, MAX_REPORT_PHOTOS);
+    if (!imgs) return fail(res, 400, '照片格式不支援，請改用 JPG 或 PNG。');
     const bad = botCheck(b.human);
     if (bad) return fail(res, 400, bad);
     const id = newCaseId(), t = now(), p0 = statusList()[0][1];
-    db.prepare("INSERT INTO reports(id,cat,loc,descr,name,tel,photo,photo_mime,status,pct,public,created,updated,source) VALUES(?,?,?,?,?,?,?,?,0,?,0,?,?,'網站')")
-      .run(id, cat, loc, descr, name, tel, img ? img.buf : null, img ? img.mime : null, p0, t, t);
+    db.prepare("INSERT INTO reports(id,cat,loc,descr,name,tel,status,pct,public,created,updated,source) VALUES(?,?,?,?,?,?,0,?,0,?,?,'網站')")
+      .run(id, cat, loc, descr, name, tel, p0, t, t);
+    saveReportPhotos(id, imgs);
     db.prepare("INSERT INTO report_updates(report_id,status,pct,note,created,who) VALUES(?,0,?,?,?,'')").run(id, p0, '收到通報，已建立案件。', t);
-    notifyReport(req, { id, cat, loc, descr, name, tel, created: t }, img);
+    notifyReport(req, { id, cat, loc, descr, name, tel, created: t }, imgs);
     return send(res, 201, { id });
   }
   if (M === 'GET' && (m = /^\/api\/reports\/([A-Za-z0-9-]{4,20})$/.exec(p))) {
@@ -349,6 +381,13 @@ async function handle(req, res) {
     if (!r) return fail(res, 404, '查無此案件編號。');
     const updates = db.prepare('SELECT status,pct,note,created FROM report_updates WHERE report_id=? ORDER BY id').all(r.id);
     return send(res, 200, { ...publicCase(r, getRoads(), statusList()), updates });
+  }
+  if (M === 'POST' && p === '/api/chat') {
+    if (limited(req, 'chat', 20, 300e3)) return fail(res, 429, '問題有點多，請稍等幾分鐘再問。');
+    if (!bot.getBot().enabled) return fail(res, 403, '小幫手目前暫停服務。');
+    const b = await readJson(req, 2e4), q = str(b.q, 300);
+    if (!q) return fail(res, 400, '請輸入問題。');
+    return send(res, 200, await bot.answer(q, b.history));
   }
   if (M === 'POST' && p === '/api/login') {
     if (limited(req, 'login', 8, 900e3)) return fail(res, 429, '嘗試太多次，請 15 分鐘後再試。');
@@ -444,7 +483,10 @@ async function admin(req, res, p, M, url, s) {
 
   // 案件
   if (M === 'GET' && p === '/api/admin/reports')
-    return send(res, 200, db.prepare('SELECT id,cat,loc,descr,name,tel,status,pct,public,memo,source,created,updated,(photo IS NOT NULL) hasPhoto FROM reports ORDER BY created DESC').all());
+    return send(res, 200, db.prepare('SELECT id,cat,loc,descr,name,tel,status,pct,public,memo,source,created,updated FROM reports ORDER BY created DESC').all().map(r => {
+      const ph = db.prepare('SELECT id FROM report_photos WHERE rid=? ORDER BY seq,id').all(r.id).map(x => x.id);
+      return { ...r, photos: ph, hasPhoto: ph.length > 0 };
+    }));
   if (M === 'GET' && p === '/api/admin/reports.csv') {
     const st = statusList();
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -455,21 +497,23 @@ async function admin(req, res, p, M, url, s) {
     log(s, '匯出案件 CSV');
     return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="daye-cases-${new Date().toISOString().slice(0, 10)}.csv"` });
   }
-  if (M === 'GET' && (m = /^\/api\/admin\/reports\/([A-Z0-9-]+)\/photo$/.exec(p))) {
-    const r = db.prepare('SELECT photo,photo_mime FROM reports WHERE id=?').get(m[1]);
-    return r && r.photo ? sendImage(res, r.photo_mime, r.photo, true) : fail(res, 404, '沒有照片');
+  if (M === 'GET' && (m = /^\/api\/admin\/reports\/([A-Z0-9-]+)\/photo(?:\/(\d+))?$/.exec(p))) {  // .../photo/照片編號（沒給就第一張）
+    const r = m[2] ? db.prepare('SELECT mime,data FROM report_photos WHERE rid=? AND id=?').get(m[1], +m[2])
+      : db.prepare('SELECT mime,data FROM report_photos WHERE rid=? ORDER BY seq,id LIMIT 1').get(m[1]);
+    return r ? sendImage(res, r.mime, r.data, true) : fail(res, 404, '沒有照片');
   }
   if (M === 'GET' && (m = /^\/api\/admin\/reports\/([A-Z0-9-]+)\/updates$/.exec(p)))
     return send(res, 200, db.prepare('SELECT status,pct,note,created,who FROM report_updates WHERE report_id=? ORDER BY id').all(m[1]));
   if (M === 'POST' && p === '/api/admin/reports') { // 里辦自己登記（電話、現場反映）
-    const b = await readJson(req, 7e6), cats = getSite().cats;
+    const b = await readJson(req, 20e6), cats = getSite().cats;
     const cat = cats.includes(b.cat) ? b.cat : '', loc = str(b.loc, 120), descr = str(b.descr, 2000);
     if (!cat || !loc || !descr) return fail(res, 400, '請填寫類別、地點與說明。');
-    let img = null;
-    if (b.photo) { img = decodeImage(b.photo, 5e6); if (!img) return fail(res, 400, '照片格式不支援。'); }
+    const imgs = decodeImages(b.photos || b.photo, MAX_REPORT_PHOTOS);
+    if (!imgs) return fail(res, 400, '照片格式不支援。');
     const id = newCaseId(), t = now(), p0 = statusList()[0][1];
-    db.prepare('INSERT INTO reports(id,cat,loc,descr,name,tel,photo,photo_mime,status,pct,public,created,updated,source,memo) VALUES(?,?,?,?,?,?,?,?,0,?,0,?,?,?,?)')
-      .run(id, cat, loc, descr, str(b.name, 40), str(b.tel, 30), img ? img.buf : null, img ? img.mime : null, p0, t, t, str(b.source, 20) || '電話', str(b.memo, 2000));
+    db.prepare('INSERT INTO reports(id,cat,loc,descr,name,tel,status,pct,public,created,updated,source,memo) VALUES(?,?,?,?,?,?,0,?,0,?,?,?,?)')
+      .run(id, cat, loc, descr, str(b.name, 40), str(b.tel, 30), p0, t, t, str(b.source, 20) || '電話', str(b.memo, 2000));
+    saveReportPhotos(id, imgs);
     db.prepare('INSERT INTO report_updates(report_id,status,pct,note,created,who) VALUES(?,0,?,?,?,?)').run(id, p0, '已建立案件。', t, s.name);
     log(s, '新增案件', id);
     return send(res, 201, { id });
@@ -496,6 +540,7 @@ async function admin(req, res, p, M, url, s) {
   }
   if (M === 'DELETE' && (m = /^\/api\/admin\/reports\/([A-Z0-9-]+)$/.exec(p))) {
     db.prepare('DELETE FROM report_updates WHERE report_id=?').run(m[1]);
+    db.prepare('DELETE FROM report_photos WHERE rid=?').run(m[1]);
     db.prepare('DELETE FROM reports WHERE id=?').run(m[1]);
     return ok('刪除案件', m[1]);
   }
@@ -510,12 +555,29 @@ async function admin(req, res, p, M, url, s) {
     const at = now();  // 作業當下的時間：新增時記為發布時間，之後每次修改記為更新時間
     if (id) db.prepare("UPDATE posts SET d=?,cat=?,t=?,b=?,m=?,pin=?,updated=?,created=CASE WHEN created='' OR created IS NULL THEN ? ELSE created END WHERE id=?").run(...vals, at, at, id);
     else id = Number(db.prepare('INSERT INTO posts(d,cat,t,b,m,pin,created,updated) VALUES(?,?,?,?,?,?,?,?)').run(...vals, at, at).lastInsertRowid);
-    if (b.image) { const img = decodeImage(b.image, 5e6); if (!img) return fail(res, 400, '圖片格式不支援。'); db.prepare('UPDATE posts SET img=?,img_mime=? WHERE id=?').run(img.buf, img.mime, id); }
-    if (b.removeImage) db.prepare('UPDATE posts SET img=NULL,img_mime=NULL WHERE id=?').run(id);
-    return ok(b.id ? '修改公告' : '新增公告', `${vals[1]}：${t}`);
+    log(s, b.id ? '修改公告' : '新增公告', `${vals[1]}：${t}`);
+    return send(res, 200, { ok: true, id });  // 圖片另外一張一張上傳（/api/admin/posts/編號/images）
+  }
+  if (M === 'POST' && (m = /^\/api\/admin\/posts\/(\d+)\/images$/.exec(p))) {
+    const pid = +m[1], r = db.prepare('SELECT t FROM posts WHERE id=?').get(pid);
+    if (!r) return fail(res, 404, '找不到公告');
+    const n = db.prepare('SELECT COUNT(*) n FROM post_images WHERE pid=?').get(pid).n;
+    if (n >= MAX_POST_IMAGES) return fail(res, 400, `每則公告最多 ${MAX_POST_IMAGES} 張圖片。`);
+    const b = await readJson(req, 9e6), img = decodeImage(b.image, 6e6);
+    if (!img) return fail(res, 400, '圖片格式不支援，請改用 JPG 或 PNG。');
+    const seq = (db.prepare('SELECT MAX(seq) m FROM post_images WHERE pid=?').get(pid).m ?? -1) + 1;
+    const iid = Number(db.prepare('INSERT INTO post_images(pid,seq,mime,data) VALUES(?,?,?,?)').run(pid, seq, img.mime, img.buf).lastInsertRowid);
+    db.prepare('UPDATE posts SET updated=? WHERE id=?').run(now(), pid);
+    return send(res, 200, { ok: true, id: iid });
+  }
+  if (M === 'DELETE' && (m = /^\/api\/admin\/posts\/(\d+)\/images\/(\d+)$/.exec(p))) {
+    const r = db.prepare('SELECT t FROM posts WHERE id=?').get(+m[1]);
+    db.prepare('DELETE FROM post_images WHERE pid=? AND id=?').run(+m[1], +m[2]);
+    return ok('刪除公告圖片', r ? r.t : '');
   }
   if (M === 'DELETE' && (m = /^\/api\/admin\/posts\/(\d+)$/.exec(p))) {
     const r = db.prepare('SELECT t FROM posts WHERE id=?').get(+m[1]);
+    db.prepare('DELETE FROM post_images WHERE pid=?').run(+m[1]);
     db.prepare('DELETE FROM posts WHERE id=?').run(+m[1]); return ok('刪除公告', r ? r.t : '');
   }
 
@@ -570,6 +632,16 @@ async function admin(req, res, p, M, url, s) {
     return ok('更新基本資料');
   }
   // 網站內容（首頁文字、區塊開關、通報類別、處理階段、公告分類、隱私權、頁尾）
+  // 大業小幫手設定
+  if (M === 'GET' && p === '/api/admin/bot') return send(res, 200, { bot: bot.getBot(), ai: bot.aiOn(), model: bot.model, daily: bot.daily, usage: bot.usageToday(), log: bot.log() });
+  if (M === 'PUT' && p === '/api/admin/bot') {
+    const b = await readJson(req, 2e5), d = bot.DEFAULT_BOT;
+    const faq = (Array.isArray(b.faq) ? b.faq : []).slice(0, 80).map(f => ({ q: str(f.q, 100), k: str(f.k, 200), a: str(f.a, 1000) })).filter(f => f.q && f.a);
+    putSet('bot', { enabled: !!b.enabled, name: str(b.name, 20) || d.name, greeting: str(b.greeting, 400) || d.greeting, chips: list(b.chips, 8, 30), faq });
+    return ok('修改小幫手設定', `常見問答 ${faq.length} 則`);
+  }
+  if (M === 'POST' && p === '/api/admin/bot/reset') { owner(); putSet('bot', bot.DEFAULT_BOT); return ok('小幫手恢復預設'); }
+  if (M === 'DELETE' && p === '/api/admin/bot/log') { owner(); db.exec('DELETE FROM chat_log'); return ok('清除小幫手提問紀錄'); }
   if (M === 'PUT' && p === '/api/admin/site') {
     const b = await readJson(req, 6e4), d = DEFAULT_SITE;
     const stages = Array.isArray(b.stages) && b.stages.length === 4 ? b.stages.map((x, i) => ({ n: str(x.n, 20) || d.stages[i].n, p: int(x.p, 0, 100, d.stages[i].p), d: str(x.d, 60) })) : d.stages;
