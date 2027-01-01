@@ -635,7 +635,18 @@ async function admin(req, res, p, M, url, s) {
   }
   // 網站內容（首頁文字、區塊開關、通報類別、處理階段、公告分類、隱私權、頁尾）
   // 大業小幫手設定
-  if (M === 'GET' && p === '/api/admin/bot') return send(res, 200, { bot: bot.getBot(), ai: bot.aiOn(), provider: bot.provider, model: bot.model, daily: bot.daily, usage: bot.usageToday(), log: bot.log() });
+  if (M === 'GET' && p === '/api/admin/bot') return send(res, 200, { bot: bot.getBot(), ...bot.status(), daily: bot.daily, usage: bot.usageToday(), log: bot.log() });
+  if (M === 'PUT' && p === '/api/admin/bot/gemini-key') {
+    owner();
+    const b = await readJson(req, 2e3), k = String(b.key || '').trim();
+    if (k && !/^AIza[0-9A-Za-z_-]{30,60}$/.test(k)) return fail(res, 400, '金鑰格式不對：Gemini 金鑰是 AIza 開頭的一長串英數字，請重新複製一次。');
+    bot.setGeminiKey(k);
+    return ok(k ? '設定 Gemini 金鑰' : '移除 Gemini 金鑰', k ? `末四碼 ${k.slice(-4)}` : '');
+  }
+  if (M === 'POST' && p === '/api/admin/bot/test') {
+    try { return send(res, 200, { ok: true, a: await bot.testAI() }); }
+    catch (e) { return fail(res, 400, 'AI 沒有接通：' + String(e.message || e).slice(0, 300)); }
+  }
   if (M === 'PUT' && p === '/api/admin/bot') {
     const b = await readJson(req, 2e5), d = bot.DEFAULT_BOT;
     const faq = (Array.isArray(b.faq) ? b.faq : []).slice(0, 80).map(f => ({ q: str(f.q, 100), k: str(f.k, 200), a: str(f.a, 1000) })).filter(f => f.q && f.a);
@@ -706,7 +717,7 @@ async function admin(req, res, p, M, url, s) {
     return send(res, 200, db.prepare('SELECT at,who,action,detail FROM logs ORDER BY id DESC LIMIT 300').all());
   if (M === 'GET' && p === '/api/admin/backup') {
     owner();
-    const data = { exported: now(), settings: db.prepare('SELECT * FROM settings').all(), posts: db.prepare('SELECT id,d,cat,t,b,m,pin,created,updated FROM posts').all(),
+    const data = { exported: now(), settings: db.prepare("SELECT * FROM settings WHERE k NOT IN ('totp_admin','bot_key','bot_keys')").all(), posts: db.prepare('SELECT id,d,cat,t,b,m,pin,created,updated FROM posts').all(),
       lins: db.prepare('SELECT * FROM lins').all(), reports: db.prepare('SELECT id,cat,loc,descr,name,tel,status,pct,public,memo,source,created,updated FROM reports').all(),
       report_updates: db.prepare('SELECT * FROM report_updates').all(), photos: db.prepare('SELECT id,t,d,created FROM photos').all() };
     log(s, '下載備份');

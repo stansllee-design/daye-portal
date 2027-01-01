@@ -39,11 +39,18 @@ const fmtDate = iso => { try { return new Date(iso).toLocaleDateString('zh-TW', 
 
 module.exports = function makeBot({ db, getSet, putSet, getRoads, statusList, publicCase, roadOf }) {
   db.exec('CREATE TABLE IF NOT EXISTS chat_log(id INTEGER PRIMARY KEY, q TEXT, src TEXT, created TEXT)');
-  const GKEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '', CKEY = process.env.ANTHROPIC_API_KEY || '';
-  const PROVIDER = GKEY && CKEY ? (/^claude$/i.test(process.env.BOT_AI || '') ? 'claude' : 'gemini') : GKEY ? 'gemini' : CKEY ? 'claude' : '';
-  const KEY = PROVIDER === 'gemini' ? GKEY : CKEY;
-  const MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite') : (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5');
-  const PNAME = PROVIDER === 'gemini' ? 'Google Gemini' : 'Claude';
+  // 金鑰可以放在 Railway 的 Variables，也可以在後台「大業小幫手」貼上（存在資料庫的 bot_keys，畫面上只顯示最後 4 碼）
+  const ENV_G = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '', CKEY = process.env.ANTHROPIC_API_KEY || '';
+  const gkey = () => ENV_G || ((getSet('bot_keys') || {}).gemini || '');
+  let PROVIDER = '', KEY = '', MODEL = '', PNAME = '';
+  const resolve = () => {
+    const G = gkey();
+    PROVIDER = G && CKEY ? (/^claude$/i.test(process.env.BOT_AI || '') ? 'claude' : 'gemini') : G ? 'gemini' : CKEY ? 'claude' : '';
+    KEY = PROVIDER === 'gemini' ? G : PROVIDER === 'claude' ? CKEY : '';
+    MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite') : PROVIDER === 'claude' ? (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5') : '';
+    PNAME = PROVIDER === 'gemini' ? 'Google Gemini' : PROVIDER === 'claude' ? 'Claude' : '';
+  };
+  resolve();
   const DAILY = Math.max(0, +process.env.BOT_DAILY_LIMIT || 300);
 
   const getBot = () => {
@@ -180,6 +187,7 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
   }
 
   async function answer(q, history) {
+    resolve();
     const bot = getBot(), c = contact();
     const hit = caseAnswer(q) || linAnswer(q) || postAnswer(q);
     const faq = hit ? null : faqAnswer(q, bot, c);
@@ -194,7 +202,11 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
   }
 
   return {
-    getBot, DEFAULT_BOT, aiOn: () => !!KEY, model: MODEL, provider: PNAME, daily: DAILY,
+    getBot, DEFAULT_BOT, daily: DAILY,
+    status: () => { resolve(); const G = gkey(); return { ai: !!KEY, provider: PNAME, model: MODEL, gemini: G ? { from: ENV_G ? 'railway' : 'admin', tail: G.slice(-4) } : null }; },
+    setGeminiKey: k => { putSet('bot_keys', { ...(getSet('bot_keys') || {}), gemini: k }); resolve(); },
+    // 測試 AI 有沒有接通：直接問一題，不走次數限制、也不記錄
+    testAI: async () => { resolve(); if (!KEY) throw new Error('還沒有設定 AI 金鑰。'); const bot = getBot(), c = contact(); return askAI('里辦公處在哪裡？電話幾號？', [], bot, c, ''); },
     publicInfo: () => { const b = getBot(); return { enabled: !!b.enabled, name: b.name, greeting: b.greeting, chips: b.chips }; },
     answer,
     usageToday: () => { const u = getSet('bot_usage') || {}; return u.d === new Date().toISOString().slice(0, 10) ? u.n : 0; },
