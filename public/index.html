@@ -233,6 +233,9 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 .cb form input{flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid var(--line);background:#041019;color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
 .cb form button{width:46px;height:46px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--c),var(--c2));color:#021019;cursor:pointer;display:grid;place-items:center}
 .cb form button:disabled{opacity:.5}
+.cb-src{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute);display:grid;gap:3px}
+.cb-src a{color:var(--c);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.cb-sug{margin-top:8px;max-width:100%;overflow-x:auto}
 .cb-note{margin:0;padding:0 12px 10px;font-size:11px;color:var(--mute);text-align:center}
 @media(max-width:760px){.cb-fab{bottom:calc(84px + env(safe-area-inset-bottom));right:14px;height:52px;padding:0 14px 0 12px;font-size:15px}
  .cb{right:0;left:0;bottom:0;top:auto;width:auto;height:calc(100dvh - 56px);border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
@@ -775,8 +778,12 @@ $('lb').addEventListener('touchend',e=>{if(lbX===null)return;const d=e.changedTo
 
 /* ---------- 大業小幫手 ---------- */
 const CB={h:[],started:false,busy:false};
-const cbMd=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
- .replace(/\[([^\]\n]{1,40})\]\((#[a-z]+|tel:[0-9+\-]+|https:\/\/[^\s)]+)\)/g,(m,a,h)=>`<a href="${h}"${h.startsWith('https')?' target="_blank" rel="noopener"':''}>${a}</a>`).replace(/\n/g,'<br>');
+/* 把 AI 常用的 Markdown 轉成好讀的樣子：粗體、條列、標題、連結、網址 */
+const cbMd=t=>esc(String(t||'').trim()).replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^\s*[*\-•]\s+/gm,'・').replace(/^\s*(\d+)\.\s+/gm,'$1. ')
+ .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n{3,}/g,'\n\n')
+ .replace(/\[([^\]\n]{1,60})\]\((#[a-z]+|tel:[0-9+\-]+|https:\/\/[^\s)]+)\)/g,(m,a,h)=>`<a href="${h}"${h.startsWith('https')?' target="_blank" rel="noopener"':''}>${a}</a>`)
+ .replace(/(^|[^"'>=])(https:\/\/[^\s<)）」，。]+)/g,(m,p,u)=>`${p}<a href="${u}" target="_blank" rel="noopener">${u.length>40?u.slice(0,38)+'…':u}</a>`)
+ .replace(/\n/g,'<br>');
 const cbAdd=(r,t)=>{const d=document.createElement('div');d.className='cb-m '+r;d.innerHTML=r==='b'?cbMd(t):esc(t).replace(/\n/g,'<br>');$('cb-log').appendChild(d);$('cb-log').scrollTop=1e6;return d};
 const cbInfo=()=>S&&S.bot||{enabled:true,name:'大業小幫手',greeting:'你好！我是大業小幫手，可以回答里辦地址電話、怎麼通報、查案件進度、鄰長是誰等問題。',chips:['里辦在哪裡？','怎麼通報問題？','查案件進度','我的鄰長是誰？','停水停電找誰？']};
 const cbDraw=()=>{const b=cbInfo();$('cb-fab').hidden=!b.enabled;if(!b.enabled)cbClose();$('cb-name').textContent=b.name;
@@ -788,8 +795,14 @@ async function cbAsk(q){q=q.trim();if(!q||CB.busy)return;CB.busy=true;$('cb-send
  cbAdd('u',q);const w=cbAdd('b','');w.innerHTML='<span class="cb-dots" aria-label="正在回答"><i></i><i></i><i></i></span>';
  try{let a;
   if(DEMO_MODE){await new Promise(r=>setTimeout(r,500));a='（預覽模式）正式網站上，我會依里辦資料回答你的問題。'}
-  else a=(await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,history:CB.h.slice(-6)})})).a;
-  w.innerHTML=cbMd(a);CB.h.push({r:'u',t:q},{r:'b',t:a});
+  let r={};
+  if(!DEMO_MODE){r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,history:CB.h.slice(-8)})});a=r.a}
+  w.innerHTML=cbMd(a);
+  /* AI 上網查的資料來源，以及 Google 規定要顯示的「搜尋建議」 */
+  const src=(r.sources||[]).filter(x=>/^https:\/\//.test(x.u));
+  if(src.length)w.insertAdjacentHTML('beforeend',`<div class="cb-src">資料來源：${src.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join('')}</div>`);
+  if(r.suggest){const d=document.createElement('div');d.className='cb-sug';w.appendChild(d);try{const sh=d.attachShadow({mode:'closed'});sh.innerHTML=r.suggest;sh.querySelectorAll('a').forEach(x=>{x.target='_blank';x.rel='noopener'})}catch(e){d.remove()}}
+  CB.h.push({r:'u',t:q},{r:'b',t:a});
  }catch(err){w.innerHTML=esc(err.message||'連線失敗，請稍後再試。')}
  finally{CB.busy=false;$('cb-send').disabled=false;$('cb-log').scrollTop=1e6;$('cb-q').focus()}}
 $('cb-fab').addEventListener('click',()=>$('cb').hidden?cbOpen():cbClose());

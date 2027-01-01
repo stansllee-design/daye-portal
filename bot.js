@@ -18,8 +18,16 @@ const DEFAULT_FAQ = [
   { q: '里內有什麼活動？', k: '活動,報名,課程,旅遊,晚會,業來業好玩', a: '里內活動都會公告在[業來業好玩](#events)，活動照片可以看[大業回憶走廊](#photos)。' },
   { q: '我的個人資料會公開嗎？', k: '個資,隱私,公開,姓名,電話會不會', a: '不會。通報時填的姓名、電話與照片只用來處理你的案件，一律不公開。詳細說明請看[隱私權說明](#privacy)。' },
 ];
+// 內建在地資訊（2027 年 1 月查核官方資料）：不能在後台刪除，一律提供給小幫手參考
+const LOCAL_KB = [
+  { q: '垃圾車什麼時候來？怎麼查垃圾車位置？', k: '垃圾車,倒垃圾,幾點,清運,垃圾車時間,垃圾車路線,資源回收車', a: '可以下載桃園市環保局的「桃園垃圾車」App，查垃圾車即時位置和清運時間，還能設定到點提醒。\n沒有 App 的話，用瀏覽器開「垃圾清運路線即時查詢系統」https://route.tyoem.gov.tw/ 也可以。\nApp 使用問題可撥 24 小時免付費客服 0800-090-922；大型家具清運請撥 1999 詢問。' },
+  { q: '急難救助、社會救助、弱勢家庭要找哪裡？', k: '急難,紓困,救助,社會救助,家庭服務中心,弱勢,經濟困難,實物銀行,社工', a: '桃園區的社會救助（含急難紓困）、福利諮詢可以找桃園市政府社會局的家庭服務中心：\n・桃園家庭服務中心：桃園區陽明三街33號4樓，03-2182778\n・中路家庭服務中心：桃園區國豐三街123號5樓，03-3700886\n也歡迎先來電里辦 {phone}，里長會協助你。' },
+  { q: '戶口名簿、戶籍謄本、遷入登記要去哪裡辦？', k: '戶政,戶口,戶籍,謄本,遷入,遷出,結婚登記,出生登記,身分證,戶口名簿', a: '戶籍相關業務請洽桃園區戶政事務所，電話 03-3608880。\n部分項目可以線上申辦，建議出門前先打電話確認要帶的證件。' },
+  { q: '台電、台水的服務處在哪裡？', k: '台電,電費,電表,台水,水費,自來水,水表,營業處', a: '・台電桃園區營業處：桃園區復興路352號，客服 1911，電話 03-3392121\n・台灣自來水公司第二區管理處：客服 1910，電話 03-4643131' },
+  { q: '心情不好、壓力很大想找人聊聊？', k: '心情,壓力,憂鬱,想不開,心理,諮商,焦慮', a: '你可以撥打衛生福利部 24 小時免付費的「安心專線」1925，會有專業人員陪你聊。\n如果有立即危險，請撥 119 或 110。' },
+];
 const DEFAULT_BOT = {
-  enabled: true, name: '大業小幫手',
+  enabled: true, search: true, name: '大業小幫手',
   greeting: '你好！我是大業小幫手，可以回答里辦地址電話、怎麼通報、查案件進度、鄰長是誰等問題。\n請不要在這裡輸入身分證字號等個人資料。',
   chips: ['里辦在哪裡？', '怎麼通報問題？', '查案件進度', '我的鄰長是誰？', '停水停電找誰？'],
   faq: DEFAULT_FAQ,
@@ -47,7 +55,7 @@ module.exports = function makeBot({ db, getSet, putSet, getRoads, statusList, pu
     const G = gkey();
     PROVIDER = G && CKEY ? (/^claude$/i.test(process.env.BOT_AI || '') ? 'claude' : 'gemini') : G ? 'gemini' : CKEY ? 'claude' : '';
     KEY = PROVIDER === 'gemini' ? G : PROVIDER === 'claude' ? CKEY : '';
-    MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite') : PROVIDER === 'claude' ? (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5') : '';
+    MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || (getSet('bot_keys') || {}).model || 'gemini-3.5-flash-lite') : PROVIDER === 'claude' ? (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5') : '';
     PNAME = PROVIDER === 'gemini' ? 'Google Gemini' : PROVIDER === 'claude' ? 'Claude' : '';
   };
   resolve();
@@ -100,7 +108,7 @@ module.exports = function makeBot({ db, getSet, putSet, getRoads, statusList, pu
   }
   function faqAnswer(q, bot, c) {
     const nq = norm(q), gq = grams(q); let best = null, bs = 0;
-    for (const f of bot.faq) {
+    for (const f of [...bot.faq, ...LOCAL_KB]) {
       let sc = 0;
       for (const k of String(f.k || '').split(/[,，、\s]+/).filter(Boolean)) if (nq.includes(norm(k))) sc += 2 + Math.min(norm(k).length, 4) * 0.5;
       const gf = grams(f.q); let inter = 0; gq.forEach(g => { if (gf.has(g)) inter++; });
@@ -119,30 +127,39 @@ module.exports = function makeBot({ db, getSet, putSet, getRoads, statusList, pu
     putSet('bot_usage', { d, n: n + 1 });
     return true;
   }
+  // Google 搜尋（Gemini 的「Grounding with Google Search」）：免費方案不提供，遇到不支援就自動停用 6 小時，改用一般回答
+  let searchState = { on: null, until: 0, why: '' }, lastErr = '';
+  const searchUsable = () => PROVIDER === 'gemini' && getBot().search !== false && !(searchState.on === false && Date.now() < searchState.until);
+
   async function askAI(q, history, bot, c, facts) {
     const lins = db.prepare('SELECT n,leader,area FROM lins ORDER BY n').all().map(l => `第${l.n}鄰 鄰長${l.leader || '未登錄'}${l.area ? `（${l.area}）` : ''}`).join('；');
-    const posts = db.prepare('SELECT d,cat,t,b FROM posts ORDER BY pin DESC, d DESC, id DESC LIMIT 8').all().map(p => `${p.d}［${p.cat}］${p.t}：${String(p.b || '').slice(0, 120)}`).join('\n');
+    const posts = db.prepare('SELECT d,cat,t,b FROM posts ORDER BY pin DESC, d DESC, id DESC LIMIT 8').all().map(p => `${p.d}［${p.cat}］${p.t}：${String(p.b || '').slice(0, 160)}`).join('\n');
     const roads = getRoads().map(r => r.n).join('、');
-    const system = `你是桃園市桃園區大業里的網站客服「${bot.name}」，只回答大業里里民的基本里務問題。
-規則：
-- 一律用繁體中文（台灣用語），親切、簡短，3～6 行以內。
-- 只能根據下面提供的資料回答。資料沒有的事情不要猜、不要編造電話或時間，請里民來電 ${c.phone} 或到[我要通報](#report)留言。
-- 與大業里里務無關的問題（例如寫作業、聊天、政治評論、投資），禮貌說明你只協助里務問題。
-- 不要替里長做承諾，不要評論候選人或政黨。
-- 緊急狀況提醒撥 110 或 119。
-- 需要引導到網站頁面時，用這種格式：[我要通報](#report)、[案件查詢](#lookup)、[大業公佈欄](#board)、[業來業好玩](#events)、[大業好家在](#roads)、[大業好鄰長](#lin)、[大業回憶走廊](#photos)、[聯絡里辦](#contact)、[隱私權說明](#privacy)。
-- 不要請里民在這裡提供身分證字號、完整住址等個人資料。
+    const today = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+    const system = `你是桃園市桃園區大業里辦公處的網站小幫手「${bot.name}」，服務對象是大業里里民。今天是${today}。
+你的任務：像一位熟悉桃園在地生活的里辦志工，直接、具體地回答里民的問題，讓里民不用再自己去查。
+
+回答原則：
+1. 一律用繁體中文（台灣用語），口氣親切。先直接給答案，再補充細節；一般 2～8 行，需要時可以條列。
+2. 里辦、里長、鄰長、公告、案件的資料，以下面【里辦資料】等區塊為準，這些資料不可以自己改或編造。
+3. 桃園市的生活與公共服務問題（例如垃圾清運、交通公車、停車、市政機關、醫療院所、補助申請、證件辦理、天氣、停水停電、節日活動），
+   ${'${SEARCH}'}
+   電話、地址、時間、金額這類細節，沒有把握就不要寫數字，改說明「可以到哪裡查」或「撥 1999 市民熱線詢問」。
+4. 需要里辦協助的事（例如路燈、坑洞、環境髒亂、鄰里糾紛、開證明），引導到[我要通報](#report)或來電 ${c.phone}。
+5. 與里民生活無關的要求（例如寫作業、寫程式、投資建議、政治評論、評論候選人或政黨），禮貌說明你是里務小幫手，無法協助。
+6. 不要替里長做承諾；不要請里民提供身分證字號、完整住址等個資；緊急狀況提醒撥 110 或 119。
+7. 引導到本站頁面時用這種格式：[我要通報](#report)、[案件查詢](#lookup)、[大業公佈欄](#board)、[業來業好玩](#events)、[大業好家在](#roads)、[大業好鄰長](#lin)、[大業回憶走廊](#photos)、[聯絡里辦](#contact)。外部網站直接寫完整網址。
 
 【里辦資料】${c.office}；${c.title}：${c.leader}；電話：${c.phone}；信箱：${c.email}；地址：${c.addr}；服務時間：${c.hours}
 【大業里路段】${roads}
 【各鄰】${lins}
 【近期公告】
 ${posts || '（目前沒有）'}
-【常見問答】
-${bot.faq.map(f => `問：${f.q}\n答：${fill(f.a, c)}`).join('\n')}
-${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
+【里辦整理的常見問答】
+${[...bot.faq, ...LOCAL_KB].map(f => `問：${f.q}\n答：${fill(f.a, c)}`).join('\n')}
+${facts ? `【剛剛從網站資料庫查到的資料】\n${facts}` : ''}`;
     const msgs = [];
-    for (const h of (Array.isArray(history) ? history : []).slice(-6)) {
+    for (const h of (Array.isArray(history) ? history : []).slice(-8)) {
       const role = h && h.r === 'u' ? 'user' : 'assistant', text = String((h && h.t) || '').slice(0, 800);
       if (!text) continue;
       if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + text; else msgs.push({ role, content: text });
@@ -150,35 +167,53 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.pop();
     msgs.push({ role: 'user', content: q });
-    if (PROVIDER === 'gemini') return askGemini(system, msgs);
+    const SYS = on => system.replace('${SEARCH}', on ? '請先用 Google 搜尋查證最新資訊後再回答，優先採用桃園市政府、各機關官網的資料。' : '可以用你自己的知識回答，並提醒「資訊可能有變動，以官方公告為準」。');
+    if (PROVIDER === 'gemini') {
+      if (searchUsable()) {
+        try { const r = await askGemini(SYS(true), msgs, true); searchState = { on: true, until: 0, why: '' }; return r; }
+        catch (e) {
+          if (!/\b(400|403|429)\b/.test(e.message)) throw e;
+          searchState = { on: false, until: Date.now() + 6 * 3600e3, why: /\b429\b/.test(e.message) ? '搜尋額度用完了' : '這把金鑰的方案不支援 Google 搜尋（免費方案不提供）' };
+          console.error('[小幫手] Google 搜尋無法使用，改用一般回答：', e.message);
+        }
+      }
+      return askGemini(SYS(false), msgs, false);
+    }
     const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', signal: AbortSignal.timeout(20000),
+      method: 'POST', signal: AbortSignal.timeout(25000),
       headers: { 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 600, system, messages: msgs }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 800, system: SYS(false), messages: msgs }),
     });
     if (!r.ok) throw new Error(`Claude API ${r.status}: ${(await r.text()).slice(0, 200)}`);
     const j = await r.json();
     const text = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('').trim();
     if (!text) throw new Error('Claude API 沒有回覆內容');
-    return text;
+    return { text, sources: [], suggest: '' };
   }
 
-  // Google Gemini（generateContent）
-  async function askGemini(system, msgs) {
+  // Google Gemini（generateContent）；search=true 時開啟 Google 搜尋，並回傳來源網址與 Google 搜尋建議
+  async function askGemini(system, msgs, search) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-      method: 'POST', signal: AbortSignal.timeout(20000),
+      method: 'POST', signal: AbortSignal.timeout(search ? 30000 : 20000),
       headers: { 'x-goog-api-key': KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        generationConfig: { maxOutputTokens: 2048, temperature: 0.3 },
+        ...(search ? { tools: [{ google_search: {} }] } : {}),
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.4 },
       }),
     });
-    if (!r.ok) throw new Error(`Gemini API ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) throw new Error(`Gemini API ${r.status}: ${(await r.text()).slice(0, 300)}`);
     const j = await r.json(), c = (j.candidates || [])[0];
     const text = ((c && c.content && c.content.parts) || []).filter(x => x.text && !x.thought).map(x => x.text).join('').trim();
     if (!text) throw new Error(`Gemini 沒有回覆內容（${(c && c.finishReason) || (j.promptFeedback && j.promptFeedback.blockReason) || '不明原因'}）`);
-    return text;
+    const gm = (c && c.groundingMetadata) || {}, seen = new Set(), sources = [];
+    for (const ch of gm.groundingChunks || []) {
+      const w = ch.web || {}; if (!/^https:\/\//.test(w.uri || '') || seen.has(w.uri)) continue;
+      seen.add(w.uri); sources.push({ t: String(w.title || w.uri).slice(0, 80), u: w.uri });
+      if (sources.length >= 4) break;
+    }
+    return { text, sources, suggest: (gm.searchEntryPoint && gm.searchEntryPoint.renderedContent) || '' };
   }
 
   function logQ(q, src) {
@@ -192,8 +227,11 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
     const hit = caseAnswer(q) || linAnswer(q) || postAnswer(q);
     const faq = hit ? null : faqAnswer(q, bot, c);
     if (KEY && usageOk()) {
-      try { const a = await askAI(q, history, bot, c, hit && hit.facts); logQ(q, hit ? 'ai+查詢' : faq ? 'ai+問答' : 'ai'); return { a, src: 'ai' }; }
-      catch (e) { console.error('[小幫手] AI 失敗，改用基本回答：', e.message); }
+      try {
+        const r = await askAI(q, history, bot, c, hit && hit.facts); lastErr = '';
+        logQ(q, (r.sources.length ? 'AI＋搜尋' : 'AI') + (hit ? '＋查詢' : ''));
+        return { a: r.text, src: 'ai', sources: r.sources, suggest: r.suggest };
+      } catch (e) { lastErr = `${new Date().toISOString()} ${String(e.message).slice(0, 300)}`; console.error('[小幫手] AI 失敗，改用基本回答：', e.message); }
     }
     if (hit) { logQ(q, '查詢'); return { a: hit.a, src: 'data' }; }
     if (faq) { logQ(q, '問答'); return { a: faq.a, src: 'faq' }; }
@@ -203,11 +241,13 @@ ${facts ? `【剛剛查到的資料】\n${facts}` : ''}`;
 
   return {
     getBot, DEFAULT_BOT, daily: DAILY,
-    status: () => { resolve(); const G = gkey(); return { ai: !!KEY, provider: PNAME, model: MODEL, gemini: G ? { from: ENV_G ? 'railway' : 'admin', tail: G.slice(-4) } : null }; },
+    status: () => { resolve(); const G = gkey(); return { ai: !!KEY, provider: PNAME, model: MODEL, gemini: G ? { from: ENV_G ? 'railway' : 'admin', tail: G.slice(-4) } : null,
+      search: PROVIDER !== 'gemini' ? 'none' : getBot().search === false ? 'off' : searchState.on === false && Date.now() < searchState.until ? 'blocked' : searchState.on ? 'on' : 'unknown', searchWhy: searchState.why, lastErr }; },
+    setModel: m => { putSet('bot_keys', { ...(getSet('bot_keys') || {}), model: m }); resolve(); },
     setGeminiKey: k => { putSet('bot_keys', { ...(getSet('bot_keys') || {}), gemini: k }); resolve(); },
     // 測試 AI 有沒有接通：直接問一題，不走次數限制、也不記錄
-    testAI: async () => { resolve(); if (!KEY) throw new Error('還沒有設定 AI 金鑰。'); const bot = getBot(), c = contact(); return askAI('里辦公處在哪裡？電話幾號？', [], bot, c, ''); },
-    publicInfo: () => { const b = getBot(); return { enabled: !!b.enabled, name: b.name, greeting: b.greeting, chips: b.chips }; },
+    testAI: async (q) => { resolve(); if (!KEY) throw new Error('還沒有設定 AI 金鑰。'); searchState = { on: null, until: 0, why: '' }; return askAI(q || '桃園區的垃圾車怎麼查時間？', [], getBot(), contact(), ''); },
+    publicInfo: () => { resolve(); const b = getBot(); return { enabled: !!b.enabled, name: b.name, greeting: b.greeting, chips: b.chips, mode: KEY ? 'ai' : 'basic' }; },
     answer,
     usageToday: () => { const u = getSet('bot_usage') || {}; return u.d === new Date().toISOString().slice(0, 10) ? u.n : 0; },
     log: () => db.prepare('SELECT id,q,src,created FROM chat_log ORDER BY id DESC LIMIT 200').all(),

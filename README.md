@@ -69,7 +69,10 @@
 - AI 模式（選用）：
   - Google Gemini：到 aistudio.google.com 建立 API 金鑰，在 Railway 的 Variables 新增 `GEMINI_API_KEY`（預設模型 gemini-3.5-flash-lite，可用 `GEMINI_MODEL` 更換）。免費額度有每分鐘、每天的次數限制，而且免費版的內容 Google 可能用來改善產品。
   - Claude：到 console.anthropic.com 申請金鑰，新增 `ANTHROPIC_API_KEY`。
-  - 兩把都設時，用 `BOT_AI` 填 `gemini` 或 `claude` 指定。AI 只會根據網站上的里辦資料回答。`BOT_DAILY_LIMIT` 可設定每天最多回答幾次（預設 300），超過或 AI 連不上時自動改回基本模式。
+  - 兩把都設時，用 `BOT_AI` 填 `gemini` 或 `claude` 指定。
+  - 也可以不用 Railway：在後台「大業小幫手」直接貼上 Gemini 金鑰（AQ. 或 AIza 開頭），並選擇模型、按「測試 AI」。
+  - Google 搜尋：勾選後小幫手會先上網查最新資料、附上來源。Gemini 免費方案不提供搜尋，遇到不支援會自動停用 6 小時，改用 AI 自己的知識回答；綁付款的專案每月有 5,000 次免費搜尋。
+- 內建在地資訊：垃圾車（桃園垃圾車 App）、家庭服務中心、戶政事務所、台電台水、安心專線等，寫在 bot.js 的 LOCAL_KB。AI 只會根據網站上的里辦資料回答。`BOT_DAILY_LIMIT` 可設定每天最多回答幾次（預設 300），超過或 AI 連不上時自動改回基本模式。
 - 後台會列出里民最近問的問題；「沒答到」的可以按「加入問答」補上答案。紀錄會遮掉電話與身分證字號，只保留最近 500 筆。
 
 ## 更新網站

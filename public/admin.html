@@ -221,7 +221,11 @@ input::placeholder{letter-spacing:normal}
     <p class="note" style="margin:0">1. 用手機打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--c)">aistudio.google.com/apikey</a>，登入里辦專用的 Google 帳號。<br>2. 按「Create API key」，選「在新專案中建立」，不要設定付款，就會是免費方案。<br>3. 按金鑰旁的複製按鈕（金鑰是 AQ. 開頭的一長串英數字），貼到下面按「儲存金鑰」，再按「測試」。</p>
     <div id="bt-gk"></div>
     <form class="row" id="bt-gkf" style="align-items:flex-end"><label style="flex:1;min-width:220px">Gemini 金鑰<input id="bt-gkey" type="password" autocomplete="off" spellcheck="false" placeholder="AQ. 開頭的一長串英數字"></label><button class="btn pri" type="submit">儲存金鑰</button></form>
-    <div class="row"><button class="btn" type="button" id="bt-test">測試 AI 是否接通</button><button class="btn sm del" type="button" id="bt-gkdel">移除金鑰</button></div>
+    <div class="grid g2">
+     <label>AI 模型<select id="bt-model"><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（最快、免費額度最多）</option><option value="gemini-3.8-flash">Gemini 3.8 Flash（比較聰明、免費額度較少）</option></select></label>
+     <label class="chk" style="align-self:end"><input type="checkbox" id="bt-search">讓小幫手用 Google 搜尋最新資料（需要綁付款的 Gemini 專案）</label>
+    </div>
+    <div class="row" style="align-items:flex-end"><label style="flex:1;min-width:220px">測試問題<input id="bt-tq" maxlength="200" value="桃園區的垃圾車怎麼查時間？"></label><button class="btn" type="button" id="bt-test">測試 AI</button><button class="btn sm del" type="button" id="bt-gkdel">移除金鑰</button></div>
     <div id="bt-testr"></div>
    </div>
    <div class="card grid" style="margin-top:14px">
@@ -523,25 +527,28 @@ const btFaq=list=>{$('bt-faq').innerHTML=list.map((f,i)=>`<div class="faq grid" 
  <div class="grid g2"><label>問題<input data-f="q" value="${esc(f.q)}" maxlength="100"></label><label>關鍵字<input data-f="k" value="${esc(f.k)}" maxlength="200" placeholder="例：路燈,坑洞,報修"></label></div>
  <label>答案<textarea data-f="a" rows="3" maxlength="1000">${esc(f.a)}</textarea></label></div>`).join('')||'<p class="note">還沒有問答，按下面「新增一則問答」。</p>'};
 const btDraw=()=>{const b=BT.bot;
- $('bt-status').innerHTML=`<h3 style="margin:0">目前回答方式</h3>${BT.ai?`<p style="margin:0"><span class="pill p2">AI 模式</span>　使用 ${esc(BT.provider)} 理解里民的問題（${esc(BT.model)}），今天已回答 ${+BT.usage} / ${+BT.daily} 次。超過次數或 AI 連不上時，會自動改用下面的常見問答。</p>`:`<p style="margin:0"><span class="pill pg">基本模式（免費）</span>　依下面的常見問答，以及案件進度、鄰長、公告等網站資料回答。</p><p class="note" style="margin:0">想讓小幫手看得懂更多種問法，可以在下面接上 Google Gemini（免費方案就能用）。</p>`}`;
+ $('bt-status').innerHTML=`<h3 style="margin:0">目前回答方式</h3>${BT.ai?`<p style="margin:0"><span class="pill p2">AI 模式</span>　使用 ${esc(BT.provider)} 理解里民的問題（${esc(BT.model)}），今天已回答 ${+BT.usage} / ${+BT.daily} 次。超過次數或 AI 連不上時，會自動改用下面的常見問答。</p>${({on:'<p style="margin:0"><span class="pill p2">Google 搜尋：使用中</span>　小幫手會先上網查最新資料再回答，並附上資料來源。</p>',blocked:`<p style="margin:0"><span class="pill p0">Google 搜尋：暫停</span>　${esc(BT.searchWhy||'')}。目前用 AI 自己的知識回答。</p>`,unknown:'<p class="note" style="margin:0">Google 搜尋：還沒有測試，按下方「測試 AI」就知道能不能用。</p>',off:'<p class="note" style="margin:0">Google 搜尋：已關閉。</p>'})[BT.search]||''}${BT.lastErr?`<p class="note" style="margin:0;color:var(--hot)">最近一次 AI 錯誤：${esc(BT.lastErr)}</p>`:''}`:`<p style="margin:0"><span class="pill pg">基本模式（免費）</span>　依下面的常見問答，以及案件進度、鄰長、公告等網站資料回答。</p><p class="note" style="margin:0">想讓小幫手看得懂更多種問法，可以在下面接上 Google Gemini（免費方案就能用）。</p>`}`;
  $('bt-on').checked=!!b.enabled;$('bt-name').value=b.name;$('bt-greet').value=b.greeting;$('bt-chips').value=(b.chips||[]).join('，');btFaq(b.faq);
  const L=BT.log||[];$('bt-log').innerHTML=L.length?`<div class="scroll"><table><thead><tr><th>時間</th><th>問題</th><th>結果</th><th></th></tr></thead><tbody>${L.slice(0,100).map(r=>`<tr><td style="white-space:nowrap">${esc(fmt(r.created))}</td><td>${esc(r.q)}</td><td><span class="pill ${r.src==='沒答到'?'p0':'p2'}">${esc(r.src)}</span></td><td>${r.src==='沒答到'?`<button class="btn sm" type="button" data-addq="${esc(r.q)}">加入問答</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">還沒有人問過問題。</p>';
- const g=BT.gemini;
+ const g=BT.gemini;$('bt-model').value=BT.model&&BT.model.startsWith('gemini')?BT.model:'gemini-3.5-flash-lite';$('bt-search').checked=b.search!==false;
  $('bt-gk').innerHTML=g?`<p style="margin:0"><span class="pill p2">已設定</span>　金鑰末四碼 <b>${esc(g.tail)}</b>${g.from==='railway'?'（設定在 Railway，要更換請到 Railway 修改）':''}</p>`:'<p style="margin:0"><span class="pill pg">尚未設定</span></p>';
  $('bt-gkf').hidden=$('bt-gkdel').hidden=!!(g&&g.from==='railway');if(!g)$('bt-gkdel').hidden=true;
  document.querySelectorAll('#bot [data-owner]').forEach(x=>x.hidden=ME.role!=='owner')};
 const loadBot=async()=>{BT=await api('/api/admin/bot');btDraw()};
 $('bt-gkf').addEventListener('submit',e=>{e.preventDefault();const k=$('bt-gkey').value.trim();if(!k){toast('請先貼上金鑰',1);return}
  busy(e.submitter,async()=>{await api('/api/admin/bot/gemini-key','PUT',{key:k});$('bt-gkey').value='';toast('金鑰已儲存，按「測試」確認是否接通');await loadBot()})});
+$('bt-search').addEventListener('change',()=>$('bt-save').click());
+$('bt-model').addEventListener('change',e=>busy(e.currentTarget,async()=>{await api('/api/admin/bot/model','PUT',{model:e.currentTarget.value});toast('已更換 AI 模型');loadBot()}));
 $('bt-gkdel').addEventListener('click',e=>{if(!confirm('確定移除 Gemini 金鑰？移除後小幫手會改回基本模式。'))return;busy(e.currentTarget,async()=>{await api('/api/admin/bot/gemini-key','PUT',{key:''});toast('已移除');$('bt-testr').innerHTML='';loadBot()})});
 $('bt-test').addEventListener('click',e=>{const b=e.currentTarget;$('bt-testr').innerHTML='<p class="note" style="margin:0">測試中，大約需要幾秒…</p>';
- busy(b,async()=>{try{const r=await api('/api/admin/bot/test','POST',{});$('bt-testr').innerHTML=`<p style="margin:0 0 6px"><span class="pill p2">接通了</span>　AI 回答「里辦公處在哪裡？」：</p><div style="border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap">${esc(r.a)}</div>`;loadBot()}
+ busy(b,async()=>{try{const q=$('bt-tq').value.trim();const r=await api('/api/admin/bot/test','POST',{q});
+  $('bt-testr').innerHTML=`<p style="margin:0 0 6px"><span class="pill p2">接通了</span>　${r.sources&&r.sources.length?'<span class="pill p2">有上網搜尋</span>':'<span class="pill pg">沒有上網搜尋</span>'}　AI 回答「${esc(q||'桃園區的垃圾車怎麼查時間？')}」：</p><div style="border:1px solid var(--line);border-radius:10px;padding:10px;white-space:pre-wrap">${esc(String(r.a).replace(/^#{1,4}\s*/gm,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/^\s*[*\-•]\s+/gm,'・'))}</div>${r.sources&&r.sources.length?`<p class="note" style="margin:6px 0 0">資料來源：${r.sources.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(x.t)}</a>`).join('、')}</p>`:''}`;loadBot()}
   catch(err){$('bt-testr').innerHTML=`<p style="margin:0;color:var(--hot)">${esc(err.message)}</p><p class="note" style="margin:4px 0 0">常見原因：金鑰複製不完整、剛建立的金鑰還沒生效（等 1 分鐘再試），或今天的免費額度用完了。</p>`}})});
 $('bt-add').addEventListener('click',()=>{const l=btRead();l.push({q:'',k:'',a:''});btFaq(l);const q=document.querySelectorAll('#bt-faq [data-f=q]');q[q.length-1].focus()});
 $('bt-faq').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const l=btRead();l.splice(+b.dataset.rm,1);btFaq(l)});
 $('bt-log').addEventListener('click',e=>{const b=e.target.closest('[data-addq]');if(!b)return;const l=btRead();l.push({q:b.dataset.addq,k:'',a:''});btFaq(l);const a=document.querySelectorAll('#bt-faq [data-f=a]');a[a.length-1].scrollIntoView({block:'center'});a[a.length-1].focus();toast('已加到最後一則，寫好答案和關鍵字後按「儲存小幫手設定」')});
 $('bt-save').addEventListener('click',e=>busy(e.currentTarget,async()=>{const faq=btRead();if(faq.some(f=>(f.q&&!f.a)||(!f.q&&f.a))){toast('每則問答的「問題」和「答案」都要填',1);return}
- await api('/api/admin/bot','PUT',{enabled:$('bt-on').checked,name:$('bt-name').value,greeting:$('bt-greet').value,chips:$('bt-chips').value.split(/[,，、]/).map(x=>x.trim()).filter(Boolean),faq:faq.filter(f=>f.q)});toast('小幫手設定已儲存');loadBot()}));
+ await api('/api/admin/bot','PUT',{enabled:$('bt-on').checked,search:$('bt-search').checked,name:$('bt-name').value,greeting:$('bt-greet').value,chips:$('bt-chips').value.split(/[,，、]/).map(x=>x.trim()).filter(Boolean),faq:faq.filter(f=>f.q)});toast('小幫手設定已儲存');loadBot()}));
 $('bt-reset').addEventListener('click',e=>{if(!confirm('確定把小幫手的名稱、開場白、快速問題和常見問答全部恢復預設？'))return;busy(e.currentTarget,async()=>{await api('/api/admin/bot/reset','POST',{});toast('已恢復預設');loadBot()})});
 $('bt-clear').addEventListener('click',e=>{if(!confirm('確定清除全部提問紀錄？'))return;busy(e.currentTarget,async()=>{await api('/api/admin/bot/log','DELETE',{});toast('紀錄已清除');loadBot()})});
 

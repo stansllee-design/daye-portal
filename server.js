@@ -644,14 +644,22 @@ async function admin(req, res, p, M, url, s) {
     bot.setGeminiKey(k);
     return ok(k ? '設定 Gemini 金鑰' : '移除 Gemini 金鑰', k ? `末四碼 ${k.slice(-4)}` : '');
   }
+  if (M === 'PUT' && p === '/api/admin/bot/model') {
+    owner();
+    const b = await readJson(req, 1e3), m = String(b.model || '');
+    if (!/^gemini-[0-9a-z.-]{3,40}$/.test(m)) return fail(res, 400, '模型名稱不正確。');
+    bot.setModel(m);
+    return ok('更換小幫手 AI 模型', m);
+  }
   if (M === 'POST' && p === '/api/admin/bot/test') {
-    try { return send(res, 200, { ok: true, a: await bot.testAI() }); }
+    const b = await readJson(req, 2e3);
+    try { const r = await bot.testAI(str(b.q, 200)); return send(res, 200, { ok: true, a: r.text, sources: r.sources, suggest: r.suggest, status: bot.status() }); }
     catch (e) { return fail(res, 400, 'AI 沒有接通：' + String(e.message || e).slice(0, 300)); }
   }
   if (M === 'PUT' && p === '/api/admin/bot') {
     const b = await readJson(req, 2e5), d = bot.DEFAULT_BOT;
     const faq = (Array.isArray(b.faq) ? b.faq : []).slice(0, 80).map(f => ({ q: str(f.q, 100), k: str(f.k, 200), a: str(f.a, 1000) })).filter(f => f.q && f.a);
-    putSet('bot', { enabled: !!b.enabled, name: str(b.name, 20) || d.name, greeting: str(b.greeting, 400) || d.greeting, chips: list(b.chips, 8, 30), faq });
+    putSet('bot', { enabled: !!b.enabled, search: b.search !== false, name: str(b.name, 20) || d.name, greeting: str(b.greeting, 400) || d.greeting, chips: list(b.chips, 8, 30), faq });
     return ok('修改小幫手設定', `常見問答 ${faq.length} 則`);
   }
   if (M === 'POST' && p === '/api/admin/bot/reset') { owner(); putSet('bot', bot.DEFAULT_BOT); return ok('小幫手恢復預設'); }
