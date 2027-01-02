@@ -55,7 +55,7 @@ module.exports = function makeBot({ db, getSet, putSet, getRoads, statusList, pu
     const G = gkey();
     PROVIDER = G && CKEY ? (/^claude$/i.test(process.env.BOT_AI || '') ? 'claude' : 'gemini') : G ? 'gemini' : CKEY ? 'claude' : '';
     KEY = PROVIDER === 'gemini' ? G : PROVIDER === 'claude' ? CKEY : '';
-    MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || (getSet('bot_keys') || {}).model || 'gemini-3.5-flash-lite') : PROVIDER === 'claude' ? (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5') : '';
+    MODEL = PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || (getSet('bot_keys') || {}).model || 'gemini-3.8-flash') : PROVIDER === 'claude' ? (process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5') : '';
     PNAME = PROVIDER === 'gemini' ? 'Google Gemini' : PROVIDER === 'claude' ? 'Claude' : '';
   };
   resolve();

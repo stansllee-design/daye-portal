@@ -222,7 +222,7 @@ input::placeholder{letter-spacing:normal}
     <div id="bt-gk"></div>
     <form class="row" id="bt-gkf" style="align-items:flex-end"><label style="flex:1;min-width:220px">Gemini 金鑰<input id="bt-gkey" type="password" autocomplete="off" spellcheck="false" placeholder="AQ. 開頭的一長串英數字"></label><button class="btn pri" type="submit">儲存金鑰</button></form>
     <div class="grid g2">
-     <label>AI 模型<select id="bt-model"><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（最快、免費額度最多）</option><option value="gemini-3.8-flash">Gemini 3.8 Flash（比較聰明、免費額度較少）</option></select></label>
+     <label>AI 模型<select id="bt-model"><option value="gemini-3.8-flash">Gemini 3.8 Flash（比較聰明，建議）</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（最快、免費額度最多）</option></select></label>
      <label class="chk" style="align-self:end"><input type="checkbox" id="bt-search">讓小幫手用 Google 搜尋最新資料（需要綁付款的 Gemini 專案）</label>
     </div>
     <div class="row" style="align-items:flex-end"><label style="flex:1;min-width:220px">測試問題<input id="bt-tq" maxlength="200" value="桃園區的垃圾車怎麼查時間？"></label><button class="btn" type="button" id="bt-test">測試 AI</button><button class="btn sm del" type="button" id="bt-gkdel">移除金鑰</button></div>
@@ -530,7 +530,7 @@ const btDraw=()=>{const b=BT.bot;
  $('bt-status').innerHTML=`<h3 style="margin:0">目前回答方式</h3>${BT.ai?`<p style="margin:0"><span class="pill p2">AI 模式</span>　使用 ${esc(BT.provider)} 理解里民的問題（${esc(BT.model)}），今天已回答 ${+BT.usage} / ${+BT.daily} 次。超過次數或 AI 連不上時，會自動改用下面的常見問答。</p>${({on:'<p style="margin:0"><span class="pill p2">Google 搜尋：使用中</span>　小幫手會先上網查最新資料再回答，並附上資料來源。</p>',blocked:`<p style="margin:0"><span class="pill p0">Google 搜尋：暫停</span>　${esc(BT.searchWhy||'')}。目前用 AI 自己的知識回答。</p>`,unknown:'<p class="note" style="margin:0">Google 搜尋：還沒有測試，按下方「測試 AI」就知道能不能用。</p>',off:'<p class="note" style="margin:0">Google 搜尋：已關閉。</p>'})[BT.search]||''}${BT.lastErr?`<p class="note" style="margin:0;color:var(--hot)">最近一次 AI 錯誤：${esc(BT.lastErr)}</p>`:''}`:`<p style="margin:0"><span class="pill pg">基本模式（免費）</span>　依下面的常見問答，以及案件進度、鄰長、公告等網站資料回答。</p><p class="note" style="margin:0">想讓小幫手看得懂更多種問法，可以在下面接上 Google Gemini（免費方案就能用）。</p>`}`;
  $('bt-on').checked=!!b.enabled;$('bt-name').value=b.name;$('bt-greet').value=b.greeting;$('bt-chips').value=(b.chips||[]).join('，');btFaq(b.faq);
  const L=BT.log||[];$('bt-log').innerHTML=L.length?`<div class="scroll"><table><thead><tr><th>時間</th><th>問題</th><th>結果</th><th></th></tr></thead><tbody>${L.slice(0,100).map(r=>`<tr><td style="white-space:nowrap">${esc(fmt(r.created))}</td><td>${esc(r.q)}</td><td><span class="pill ${r.src==='沒答到'?'p0':'p2'}">${esc(r.src)}</span></td><td>${r.src==='沒答到'?`<button class="btn sm" type="button" data-addq="${esc(r.q)}">加入問答</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">還沒有人問過問題。</p>';
- const g=BT.gemini;$('bt-model').value=BT.model&&BT.model.startsWith('gemini')?BT.model:'gemini-3.5-flash-lite';$('bt-search').checked=b.search!==false;
+ const g=BT.gemini;$('bt-model').value=BT.model&&BT.model.startsWith('gemini')?BT.model:'gemini-3.8-flash';$('bt-search').checked=b.search!==false;
  $('bt-gk').innerHTML=g?`<p style="margin:0"><span class="pill p2">已設定</span>　金鑰末四碼 <b>${esc(g.tail)}</b>${g.from==='railway'?'（設定在 Railway，要更換請到 Railway 修改）':''}</p>`:'<p style="margin:0"><span class="pill pg">尚未設定</span></p>';
  $('bt-gkf').hidden=$('bt-gkdel').hidden=!!(g&&g.from==='railway');if(!g)$('bt-gkdel').hidden=true;
  document.querySelectorAll('#bot [data-owner]').forEach(x=>x.hidden=ME.role!=='owner')};
