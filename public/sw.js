@@ -1,5 +1,5 @@
 // 讓網站可以安裝到手機桌面；頁面優先抓最新內容，斷線時顯示上次的畫面
-const C='daye-v7',SHELL=['/','/index.html','/icon.svg','/icon-192.png','/icon-maskable-512.png','/manifest.webmanifest'];
+const C='daye-v8',SHELL=['/','/index.html','/icon.svg','/icon-192.png','/icon-maskable-512.png','/manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

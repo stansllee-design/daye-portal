@@ -58,6 +58,19 @@ UPDATE reports SET photo=NULL,photo_mime=NULL WHERE photo IS NOT NULL;
 INSERT INTO post_images(pid,seq,mime,data) SELECT id,0,img_mime,img FROM posts WHERE img IS NOT NULL;
 UPDATE posts SET img=NULL,img_mime=NULL WHERE img IS NOT NULL;`);
 const MAX_REPORT_PHOTOS = 5, MAX_POST_IMAGES = 20;
+
+// ---- 瀏覽人數統計：每次打開網站算一人次（同一個分頁 30 分鐘內重整不重算），另外記各功能被使用的次數 ----
+db.exec(`CREATE TABLE IF NOT EXISTS visit_days(d TEXT PRIMARY KEY, n INTEGER DEFAULT 0, u INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS visit_seen(h TEXT PRIMARY KEY, d TEXT);
+CREATE TABLE IF NOT EXISTS page_hits(p TEXT PRIMARY KEY, n INTEGER DEFAULT 0);`);
+const FEATURES = ['report', 'lookup', 'board', 'events', 'work', 'roads', 'lin', 'photos', 'contact', 'bot'];
+const twDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const isBot = req => /bot|spider|crawl|slurp|facebookexternalhit|preview|headless|curl|wget|python|node-fetch/i.test(req.headers['user-agent'] || '');
+function visitStats() {
+  const d = twDay(), t = db.prepare('SELECT COALESCE(SUM(n),0) n FROM visit_days').get().n, td = db.prepare('SELECT n FROM visit_days WHERE d=?').get(d);
+  const top = db.prepare('SELECT p FROM page_hits ORDER BY n DESC, p LIMIT 3').all().map(r => r.p);
+  return { total: t + ((getSet('visit_base') || 0) | 0), today: td ? td.n : 0, top };
+}
 if (!cols('sessions').length || !cols('sessions').includes('role')) {
   db.exec('DROP TABLE IF EXISTS sessions; CREATE TABLE sessions(sid TEXT PRIMARY KEY, exp INTEGER, uid INTEGER, uname TEXT, name TEXT, role TEXT)');
 }
@@ -177,8 +190,9 @@ function sendImage(res, mime, data, priv) {
 
 // 簡單的次數限制（每個 IP）
 const hits = new Map();
+const clientIp = req => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
 function limited(req, key, max, windowMs) {
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+  const ip = clientIp(req);
   const k = key + '|' + ip, t = Date.now();
   const arr = (hits.get(k) || []).filter(x => t - x < windowMs);
   arr.push(t); hits.set(k, arr);
@@ -351,6 +365,21 @@ async function handle(req, res) {
     const r = m[2] ? db.prepare('SELECT mime,data FROM post_images WHERE pid=? AND id=?').get(+m[1], +m[2])
       : db.prepare('SELECT mime,data FROM post_images WHERE pid=? ORDER BY seq,id LIMIT 1').get(+m[1]);
     return r ? sendImage(res, r.mime, r.data) : fail(res, 404, '找不到圖片');
+  }
+  if (M === 'POST' && p === '/api/hit') {
+    if (isBot(req) || limited(req, 'hit', 60, 60e3)) return send(res, 200, visitStats());
+    const b = await readJson(req, 1e3), d = twDay();
+    if (b.visit) {
+      db.prepare('INSERT INTO visit_days(d,n,u) VALUES(?,1,0) ON CONFLICT(d) DO UPDATE SET n=n+1').run(d);
+      const h = crypto.createHash('sha256').update(`${d}|${clientIp(req)}|${req.headers['user-agent'] || ''}|${BOT_KEY}`).digest('hex').slice(0, 24);
+      if (!db.prepare('SELECT 1 FROM visit_seen WHERE h=?').get(h)) {
+        db.prepare('INSERT INTO visit_seen(h,d) VALUES(?,?)').run(h, d);
+        db.prepare('UPDATE visit_days SET u=u+1 WHERE d=?').run(d);
+        db.prepare('DELETE FROM visit_seen WHERE d<?').run(d);
+      }
+    }
+    if (FEATURES.includes(b.p)) db.prepare('INSERT INTO page_hits(p,n) VALUES(?,1) ON CONFLICT(p) DO UPDATE SET n=n+1').run(b.p);
+    return send(res, 200, visitStats());
   }
   if (M === 'GET' && p === '/api/challenge') {
     if (limited(req, 'challenge', 30, 600e3)) return fail(res, 429, '操作太頻繁，請稍後再試。');
@@ -634,6 +663,17 @@ async function admin(req, res, p, M, url, s) {
     return ok('更新基本資料');
   }
   // 網站內容（首頁文字、區塊開關、通報類別、處理階段、公告分類、隱私權、頁尾）
+  // 瀏覽統計（後台總覽用）
+  if (M === 'GET' && p === '/api/admin/visits') {
+    const days = db.prepare('SELECT d,n,u FROM visit_days ORDER BY d DESC LIMIT 30').all();
+    return send(res, 200, { ...visitStats(), base: (getSet('visit_base') || 0) | 0, days, pages: db.prepare('SELECT p,n FROM page_hits ORDER BY n DESC').all() });
+  }
+  if (M === 'PUT' && p === '/api/admin/visits/base') {
+    chief();
+    const b = await readJson(req, 1e3), n = Math.max(0, Math.min(99999999, Math.floor(+b.base || 0)));
+    putSet('visit_base', n);
+    return ok('設定瀏覽人次起始值', String(n));
+  }
   // 大業小幫手設定
   if (M === 'GET' && p === '/api/admin/bot') return send(res, 200, { bot: bot.getBot(), ...bot.status(), daily: bot.daily, usage: bot.usageToday(), log: bot.log() });
   if (M === 'PUT' && p === '/api/admin/bot/gemini-key') {

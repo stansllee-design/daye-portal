@@ -207,6 +207,20 @@ td{padding:12px 10px;border-bottom:1px solid rgba(80,220,255,.08);vertical-align
 .contact .v{font-size:18px;font-weight:700;overflow-wrap:anywhere}
 .prose{max-width:72ch}.prose h3{margin-top:22px}.prose p,.prose li{color:var(--mute)}
 .demo{background:rgba(255,138,61,.12);border-bottom:1px solid rgba(255,138,61,.4);color:#ffc9a6;font-size:14px;text-align:center;padding:8px 16px}
+/* 你常用的功能 */
+.quick{border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(0,200,255,.07),transparent 70%)}
+.quick .wrap{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}
+.quick .ql{flex:none;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.quick .ql svg{color:#ffc94d}
+.quick .qs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1}.quick .qs::-webkit-scrollbar{display:none}
+.quick .qs a,.quick .qs button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#0b1b2b;color:var(--ink);text-decoration:none;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.quick .qs a:hover,.quick .qs button:hover{border-color:var(--c);color:var(--c)}
+.quick .qs svg{color:var(--c);flex:none}
+@media(max-width:760px){.quick .ql span{display:none}.quick .wrap{padding-top:8px;padding-bottom:8px;gap:6px}.quick .qs{gap:6px}.quick .qs a,.quick .qs button{padding:0 10px;font-size:14px;gap:5px;min-height:40px}.quick .qs svg{width:16px;height:16px}}
+/* 瀏覽人數 */
+.vc{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:12px 0 4px;font-size:13px;color:var(--mute)}
+.odo{display:inline-flex;gap:2px}.odo i{font-style:normal;display:inline-grid;place-items:center;width:17px;height:24px;border-radius:4px;background:#041019;border:1px solid var(--line);color:var(--c);font:600 14px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:inset 0 -6px 8px rgba(0,0,0,.35)}
+.vc b{color:var(--ink);font-variant-numeric:tabular-nums}
 footer{border-top:1px solid var(--line);padding:28px max(5vw,16px) 100px;color:var(--mute);font-size:14px}
 footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
 /* 大業小幫手 */
@@ -288,6 +302,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
 <main id="main">
 <!-- ===== 首頁 ===== -->
 <div class="page" data-p="home">
+<section class="quick" id="quick" hidden aria-label="常用功能"><div class="wrap"><span class="ql"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg><span id="quick-h">常用功能</span></span><div class="qs" id="quick-l"></div></div></section>
 <section class="band"><div class="wrap hero">
  <div>
   <div class="tag"><i></i><span id="x-tag">線上通報 24 小時受理</span></div>
@@ -548,6 +563,7 @@ footer .fl{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0}footer .fl a{t
  <b class="o-name" style="color:var(--ink)">大業里辦公處</b>
  <div><span class="o-addr">桃園市桃園區民有11街102號</span> ・ 電話 <a class="o-tel" href="tel:0900056380">0900-056-380</a></div>
  <div class="fl"><a href="#lookup">公開案件與成果</a><a href="#lookup">案件進度查詢</a><a href="#work">里長工作動態</a><a href="#privacy">隱私權與個資告知</a><a href="/admin">里辦後台登入</a></div>
+ <div class="vc" id="vc" hidden><span>瀏覽人次</span><span class="odo" id="vc-t" aria-live="off"></span><span>今日 <b id="vc-d">0</b> 人次</span></div>
  <div id="x-foot">本網站為線上通報與資訊查詢平台，非緊急救援管道。緊急狀況請撥 110 或 119。</div>
 </div></footer>
 
@@ -788,7 +804,7 @@ const cbAdd=(r,t)=>{const d=document.createElement('div');d.className='cb-m '+r;
 const cbInfo=()=>S&&S.bot||{enabled:true,name:'大業小幫手',greeting:'你好！我是大業小幫手，可以回答里辦地址電話、怎麼通報、查案件進度、鄰長是誰等問題。',chips:['里辦在哪裡？','怎麼通報問題？','查案件進度','我的鄰長是誰？','停水停電找誰？']};
 const cbDraw=()=>{const b=cbInfo();$('cb-fab').hidden=!b.enabled;if(!b.enabled)cbClose();$('cb-name').textContent=b.name;
  $('cb-chips').innerHTML=(b.chips||[]).map(c=>`<button type="button" data-q="${esc(c)}">${esc(c)}</button>`).join('')};
-const cbOpen=()=>{$('cb').hidden=false;$('cb-fab').setAttribute('aria-expanded','true');if(matchMedia('(max-width:760px)').matches)$('cb-fab').hidden=true;
+const cbOpen=()=>{if($('cb').hidden)useFeat('bot');$('cb').hidden=false;$('cb-fab').setAttribute('aria-expanded','true');if(matchMedia('(max-width:760px)').matches)$('cb-fab').hidden=true;
  if(!CB.started){CB.started=true;cbAdd('b',cbInfo().greeting)}setTimeout(()=>$('cb-q').focus(),50)};
 const cbClose=()=>{$('cb').hidden=true;$('cb-fab').setAttribute('aria-expanded','false');$('cb-fab').hidden=!cbInfo().enabled};
 async function cbAsk(q){q=q.trim();if(!q||CB.busy)return;CB.busy=true;$('cb-send').disabled=true;$('cb-q').value='';
@@ -824,14 +840,34 @@ async function load(){
  drawAll();cbDraw()}
 load();
 
+/* ---------- 瀏覽人數、你常用的功能 ---------- */
+const QI={report:'<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/>',lookup:'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>',board:'<path d="M4 4h16v13H7l-3 3z"/><path d="M8 9h8M8 13h5"/>',events:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',work:'<path d="M4 20V10l8-6 8 6v10z"/><path d="M10 20v-6h4v6"/>',roads:'<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v3"/>',lin:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',photos:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 7"/>',contact:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',bot:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'};
+const QN={report:'我要通報',lookup:'案件查詢',board:'大業公佈欄',events:'業來業好玩',work:'里長動態',roads:'大業好家在',lin:'大業好鄰長',photos:'大業回憶走廊',contact:'聯絡里辦',bot:'問小幫手'};
+const QDEF=['report','lookup','board'];let siteTop=[];
+const useGet=()=>{try{return JSON.parse(localStorage.getItem('dy_use')||'{}')||{}}catch(e){return{}}};
+const drawQuick=()=>{const u=useGet(),mine=Object.keys(u).filter(k=>QN[k]&&u[k]>0).sort((a,b)=>u[b]-u[a]);
+ const list=[...new Set([...mine,...siteTop.filter(k=>QN[k]),...QDEF])].slice(0,3);
+ $('quick-h').textContent=mine.length?'你常用的功能':'大家最常用的功能';
+ $('quick-l').innerHTML=list.map(k=>{const ic=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${QI[k]}</svg>`;
+  return k==='bot'?`<button type="button" data-qbot>${ic}${QN[k]}</button>`:`<a href="#${k}">${ic}${QN[k]}</a>`}).join('');$('quick').hidden=false};
+const drawVisits=v=>{if(!v||typeof v.total!=='number')return;siteTop=v.top||[];
+ $('vc-t').innerHTML=String(Math.min(v.total,99999999)).padStart(8,'0').split('').map(d=>`<i>${d}</i>`).join('');$('vc-t').setAttribute('aria-label',`共 ${v.total} 人次`);
+ $('vc-d').textContent=(+v.today||0).toLocaleString('zh-TW');$('vc').hidden=false;drawQuick()};
+const hit=(p,visit)=>{if(DEMO_MODE)return;fetch('/api/hit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p,visit:!!visit}),keepalive:true}).then(r=>r.ok?r.json():null).then(drawVisits).catch(()=>{})};
+const useFeat=k=>{if(!QN[k])return;const u=useGet();u[k]=(u[k]||0)+1;try{localStorage.setItem('dy_use',JSON.stringify(u))}catch(e){}hit(k)};
+$('quick-l').addEventListener('click',e=>{if(e.target.closest('[data-qbot]'))cbOpen()});
+
 /* ---------- 分頁 ---------- */
 const pages=[...document.querySelectorAll('.page')],ids=pages.map(p=>p.dataset.p);
 const go=()=>{const h=location.hash.slice(1);const c=ids.includes(h)?h:'home';
  pages.forEach(p=>p.classList.toggle('on',p.dataset.p===c));
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+c)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  document.title=(c==='home'?'':(document.querySelector('.page.on .crumb span:last-child')?.textContent+'｜'))+'大業里便民服務網';
- window.scrollTo(0,0);if(c==='lookup')drawMine()};
-addEventListener('hashchange',go);go();
+ window.scrollTo(0,0);if(c==='lookup')drawMine();return c};
+addEventListener('hashchange',()=>useFeat(go()));
+{const c0=go();let first=true;try{const t=+sessionStorage.getItem('dy_v')||0;first=Date.now()-t>30*60e3;sessionStorage.setItem('dy_v',Date.now())}catch(e){}
+ if(QN[c0]){const u=useGet();u[c0]=(u[c0]||0)+1;try{localStorage.setItem('dy_use',JSON.stringify(u))}catch(e){}}
+ drawQuick();hit(QN[c0]?c0:'home',first)}
 const mb=$('mbtn'),nv=$('nav');
 mb.addEventListener('click',()=>{const o=nv.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
 nv.addEventListener('click',e=>{if(e.target.tagName==='A'){nv.classList.remove('open');mb.setAttribute('aria-expanded','false')}});

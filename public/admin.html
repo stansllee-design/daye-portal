@@ -159,6 +159,7 @@ input::placeholder{letter-spacing:normal}
     <div class="card"><div class="row" style="justify-content:space-between"><h3>待處理案件</h3><button class="btn sm" data-go="cases">全部案件</button></div><div class="list" id="d-cases"></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>最近操作</h3><button class="btn sm" data-go="logs">操作紀錄</button></div><ul class="tl" id="d-logs"></ul></div>
    </div>
+   <div class="card grid" style="margin-top:14px"><h3 style="margin:0">網站瀏覽統計</h3><div id="d-visits"><p class="note">讀取中…</p></div></div>
   </section>
 
   <!-- 案件 -->
@@ -376,7 +377,16 @@ const reloadCases=async()=>{R=await api('/api/admin/reports');drawCases();drawDa
 /* ---------- 總覽 ---------- */
 const stName=i=>(S.status[i]||S.status[0])[0];
 const pill=s=>['p0','p1','p1','p2'][s]||'p0';
-const drawDash=()=>{
+/* 網站瀏覽統計 */
+const QNAME={report:'我要通報',lookup:'案件查詢',board:'大業公佈欄',events:'業來業好玩',work:'里長動態',roads:'大業好家在',lin:'大業好鄰長',photos:'大業回憶走廊',contact:'聯絡里辦',bot:'問小幫手'};
+const loadVisits=async()=>{try{const v=await api('/api/admin/visits');const d7=v.days.slice(0,7),max=Math.max(1,...d7.map(x=>x.n));
+ $('d-visits').innerHTML=`<div class="grid g4 kpis" style="margin-bottom:12px">${[['今日人次',v.today],['今日不重複訪客',(v.days[0]&&v.days[0].d===today()?v.days[0].u:0)],['近 7 天人次',d7.reduce((a,x)=>a+x.n,0)],['累計人次',v.total]].map(k=>`<div class="card kpi"><div class="num" style="font-size:30px">${(+k[1]).toLocaleString('zh-TW')}</div><small>${k[0]}</small></div>`).join('')}</div>
+ <div class="grid g2"><div><p class="note" style="margin:0 0 6px">近 7 天</p>${d7.length?d7.map(x=>`<div class="row" style="gap:8px;margin:3px 0;flex-wrap:nowrap"><span style="width:48px;font-size:13px;color:var(--mute)">${esc(x.d.slice(5).replace('-','/'))}</span><span style="flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--c),var(--c2));max-width:${Math.round(x.n/max*100)}%;min-width:4px"></span><b style="font-size:13px;width:44px;text-align:right">${x.n}</b></div>`).join(''):'<p class="note">還沒有資料</p>'}</div>
+ <div><p class="note" style="margin:0 0 6px">里民最常用的功能</p>${v.pages.length?`<ol style="margin:0;padding-left:20px;display:grid;gap:4px">${v.pages.slice(0,6).map(x=>`<li>${esc(QNAME[x.p]||x.p)}　<span class="note">${x.n} 次</span></li>`).join('')}</ol>`:'<p class="note">還沒有資料</p>'}</div></div>
+ ${ME.master?`<form class="row" id="vb-f" style="align-items:flex-end;margin-top:10px"><label style="min-width:200px">累計人次起始值（選填，例如舊網站的人數）<input id="vb-n" type="number" min="0" max="99999999" value="${+v.base}"></label><button class="btn sm" type="submit">儲存</button></form>`:''}`;
+ }catch(e){$('d-visits').innerHTML=`<p class="note">${esc(e.message)}</p>`}};
+document.addEventListener('submit',e=>{if(e.target.id!=='vb-f')return;e.preventDefault();busy(e.submitter,async()=>{await api('/api/admin/visits/base','PUT',{base:+$('vb-n').value||0});toast('已儲存');loadVisits()})});
+const drawDash=()=>{loadVisits();
  const h=new Date(Date.now()+8*3600e3).getUTCHours();$('hello').textContent=(h>=5&&h<11?'早安':h>=11&&h<18?'午安':'晚安')+'，'+(ME.name||'');
  const fresh=R.filter(r=>r.status===0).length,open=R.filter(r=>r.status<3).length,closed=R.length-open,ym=today().slice(0,7);
  const month=R.filter(r=>new Date(new Date(r.created).getTime()+8*3600e3).toISOString().slice(0,7)===ym).length;
